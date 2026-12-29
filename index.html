@@ -1,49 +1,49 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rage Chess</title>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#101012;--card:#1b1b1f;--line:#2c2c32;--text:#f4f4f6;--dim:#8e8e96;--accent:#ff453a}
-*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--text);font:400 14px Poppins,sans-serif;min-height:100vh}
-header,footer{display:flex;justify-content:space-between;padding:18px 24px;gap:12px}b{font-weight:600}.dim,footer{color:var(--dim)}
-main{display:grid;grid-template-columns:220px minmax(0,520px) 220px;gap:28px;justify-content:center;padding:12px}
-button,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
-button{cursor:pointer}button:hover{border-color:var(--dim)}:focus-visible{outline:2px solid var(--accent)}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.grid button{padding:22px 4px;font-size:26px}.grid small{display:block;font-size:12px;color:var(--dim)}
-.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.row>*{flex:1;min-width:0}
-.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:14px;overflow:hidden;container-type:inline-size}
-.sq{display:grid;place-items:center;background:#e9e9ec;font-size:9.5cqw;line-height:1;cursor:pointer;user-select:none}.sq.d{background:#9b9ba3}
-.sq.sel{box-shadow:inset 0 0 0 3px var(--accent)}.w{color:#fff;-webkit-text-stroke:1px #222}.k{color:#18181b}
-.bar{display:flex;justify-content:space-between;padding:10px 2px}#log{height:120px;overflow:auto;margin-top:12px;color:var(--dim)}
-.watch{margin-bottom:18px}[hidden]{display:none!important}
-dialog{margin:auto;max-width:400px;padding:28px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:22px}
-@media(max-width:1000px){main{grid-template-columns:minmax(0,520px)}aside{order:2}}
-</style></head><body>
-<header><b>Rage Chess</b><span class="dim"><span id="online">0</span> players, <span id="playing">0</span> games in play</span></header>
+<link rel="stylesheet" href="ui.css"><style>
+nav{display:flex;gap:4px;width:max-content;max-width:100%;margin:0 auto;padding:6px;flex-wrap:wrap;justify-content:center;background:var(--card);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(22px)}
+nav a,nav button{background:none;border:0;box-shadow:none;backdrop-filter:none;padding:8px 14px;border-radius:12px;font:600 13px Poppins,sans-serif}nav a:hover,nav button:hover{background:#ffffff1a}
+#top{text-align:center;color:var(--dim);font-size:12px;margin-top:8px}main{max-width:720px;margin:0 auto}
+body:has(#game:not([hidden])) main{max-width:none}
+.banner{text-align:center;margin:28px 0}.word{font:700 clamp(36px,7vw,64px)/1.2 Poppins,sans-serif;background:linear-gradient(#e8fbff 15%,#5cc8ff 45%,#0a6fe0 70%,#48b4ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #06235c)}
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.glass{position:relative;background:linear-gradient(145deg,#ffffff14,#ffffff05);border:1px solid var(--line);border-radius:18px;padding:18px;backdrop-filter:blur(28px) saturate(170%);box-shadow:inset 0 1px 0 #ffffff1f,0 18px 40px #0006;transition:.2s}.glass:hover{border-color:#ffffff40;transform:translateY(-3px)}
+.glass h3{font-size:16px}.glass small{color:var(--dim)}.glass svg{position:absolute;right:16px;top:14px;width:54px;height:54px;fill:none;stroke:var(--text);stroke-width:1.4;stroke-linejoin:round;filter:drop-shadow(0 8px 6px #0009)}
+.chips{display:flex;gap:6px;margin-top:26px}.chips button{flex:1;padding:8px 2px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.cards a{padding:10px}.cards b{display:block;padding:8px 4px 0}
+#lobby button{width:100%;margin-top:8px}#log{height:220px;overflow:auto;background:var(--card);padding:10px;border-radius:14px;margin-top:12px}
+#watch{display:flex;gap:14px}#watch aside{width:200px}
+@media(max-width:620px){.cats,.cards{grid-template-columns:1fr}}</style></head><body>
+<nav><a href="/">♞ Play</a><a href="computer.html">♜ Play bots</a><a href="openings.html">♝ Openings</a><button id="aboutBtn">♛ About</button><button id="setBtn">⚙ Settings</button></nav>
+<div id="top"><span id="online">0</span> players, <span id="playing">0</span> games in play</div>
 <main>
-<aside id="left"></aside>
-<section>
- <div id="home">
-  <div class="grid" id="times"></div>
-  <div class="row"><input id="min" type="number" min="1" max="180" value="10" aria-label="Minutes"><input id="inc" type="number" min="0" max="60" value="0" aria-label="Increment seconds"><button id="create">Create lobby</button><button id="friend">Challenge a friend</button></div>
-  <p id="status" class="dim row" role="status"></p><div id="lobby"></div>
- </div>
- <div id="game" hidden>
-  <div class="bar"><span id="opp"></span><b id="oc"></b></div><div class="board" id="board"></div><div class="bar"><span id="me"></span><b id="mc"></b></div>
-  <div class="row"><button id="mic">Turn mic on</button><button id="mute">Mute opponent</button><button id="resign">Resign</button></div>
-  <div id="log" aria-live="polite"></div><form class="row" id="chat"><input id="msg" maxlength="200" placeholder="Say something" autocomplete="off"></form>
- </div>
-</section>
-<aside id="right"></aside>
+<div id="home">
+ <div class="banner"><div class="word">Rage Chess</div><p class="dim">play chess, talk back</p></div>
+ <div class="cats"><div class="glass"><svg viewBox="0 0 54 54"><path d="M14 40l6-22c3-10 9-12 14-10s7 9 2 18l-10 20zM16 33l13 6"/></svg><h3>Bullet</h3><small>quick and messy</small><div class="chips" id="tBullet"></div></div><div class="glass"><svg viewBox="0 0 54 54"><path d="M30 4L12 30h13l-4 20 21-30H29z"/></svg><h3>Blitz</h3><small>fast thinking</small><div class="chips" id="tBlitz"></div></div><div class="glass"><svg viewBox="0 0 54 54"><circle cx="27" cy="31" r="18"/><path d="M27 31V19M21 6h12M27 6v7"/></svg><h3>Rapid</h3><small>time to trash talk</small><div class="chips" id="tRapid"></div></div><div class="glass"><svg viewBox="0 0 54 54"><path d="M14 6h26M14 48h26M18 6c0 14 18 14 18 0M18 48c0-14 18-14 18 0M27 17v20"/></svg><h3>Classical</h3><small>the long game</small><div class="chips" id="tClassical"></div></div></div>
+ <p id="status" class="dim" role="status"></p><div id="lobby"></div>
+ <h4>Custom</h4><div class="glass"><div class="row" style="margin:0"><input id="min" type="number" min="1" max="180" value="10" aria-label="Minutes"><input id="inc" type="number" min="0" max="60" value="0" aria-label="Increment"><button class="go" id="create">Create lobby</button><button id="friend">Challenge a friend</button></div></div>
+ <h4>Practice</h4><div class="cards"><a class="glass" href="computer.html"><div class="board" id="c1"></div><b>Play bots</b></a><a class="glass" href="openings.html"><div class="board" id="c2"></div><b>Openings</b></a><a class="glass" href="openings.html"><div class="board" id="c3"></div><b>Traps</b></a></div>
+ <h4>Live games</h4><div id="watch"><aside id="left"></aside><aside id="right"></aside></div>
+</div>
+<div id="game" class="play" hidden>
+ <div class="board" id="board"></div>
+ <div><div class="bar"><span id="opp"></span><b class="clock" id="oc"></b></div>
+ <div class="row"><button id="mic">Turn mic on</button><button id="mute">Mute opponent</button><button id="resign">Resign</button></div>
+ <div id="log" aria-live="polite"></div><form class="row" id="chat"><input id="msg" maxlength="200" placeholder="Say something" autocomplete="off"></form>
+ <div class="bar"><span id="me"></span><b class="clock" id="mc"></b></div></div>
+</div>
 </main>
-<footer><span>Free and non-commercial</span><a href="openings.html" style="color:inherit">Openings and traps</a><span>About: chess where you can hear your opponent</span>
-</footer>
-<dialog id="tos"><h3>Before you play</h3><p class="dim row">You must be 18 or older. No harassment, hate speech, threats or sexual content. Don’t share personal information. Others may hear and record you, and live games are visible to visitors. Use Mute at any time.</p><label class="row"><span><input type="checkbox" id="ok"> I am 18 or older and accept these terms</span></label><div class="row"><button id="enter" disabled>Play as guest</button></div></dialog>
+<div class="brand"><b>Rage Chess</b><br>Free and non-commercial</div>
+<dialog id="about"><h3>Talk while you play</h3><p class="dim">Turn on your mic or type in chat and hear your opponent react. You can mute them at any time.</p><form method="dialog" class="row"><button>Close</button></form></dialog>
+<dialog id="settings"><h3>Settings</h3><p><label><input type="checkbox" id="premove"> Premoves</label></p><p class="dim">Right-click cancels a move. Right-click marks a square, right-drag draws an arrow.</p><form method="dialog" class="row"><button>Done</button></form></dialog>
+<dialog id="tos"><h3>Before you play</h3><p class="dim row">You must be 18 or older. No harassment, hate speech, threats or sexual content. Don’t share personal information. Others may hear and record you, and live games are visible to visitors. Use Mute at any time.</p><label class="row"><span><input type="checkbox" id="ok"> I am 18 or older and accept these terms</span></label><div class="row"><button class="go" id="enter" disabled>Play as guest</button></div></dialog>
 <audio id="audio" autoplay></audio>
 <script type="module">
+import {SUPABASE_URL,SUPABASE_KEY} from './config.js';
+import {Board,paint,store} from './board.js';
 import {Chess} from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-// Paste your Supabase project URL and anon (public) key here
-const db = createClient('https://YOUR-PROJECT.supabase.co', 'YOUR-ANON-KEY');
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
 const id = Math.random().toString(36).slice(2,10), name = 'Guest-' + id.slice(0,4);
 const me = {id, name, seek:null, open:false, game:null};
@@ -53,25 +53,18 @@ const update = () => lobby.track(me);
 const el = (tag, text, cls) => Object.assign(document.createElement(tag), {textContent:text ?? '', className:cls ?? ''});
 const fmt = s => Math.floor(Math.max(s,0)/60) + ':' + String(Math.floor(Math.max(s,0)%60)).padStart(2,'0');
 
-function draw(box, chess, flip, sel, click){
-  box.replaceChildren();
-  const cells = chess.board().flatMap((r,y) => r.map((p,x) => ({p, sq:'abcdefgh'[x] + (8-y), dark:(x+y)%2})));
-  if (flip) cells.reverse();
-  for (const c of cells){
-    const d = el('div', c.p ? {p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'}[c.p.type] + '\uFE0E' : '', 'sq' + (c.dark?' d':'') + (c.sq===sel?' sel':''));
-    if (c.p) d.replaceChildren(el('span', d.textContent, c.p.color==='w'?'w':'k'));
-    if (click) d.onclick = () => click(c.sq);
-    box.append(d);
-  }
-}
+const board = Board($('board'), {get:()=>G?.chess||new Chess(), flip:()=>G?.color==='b', side:()=>G?.color, active:()=>!!G && G.joined && !G.over, premove:true, onMove});
+$('aboutBtn').onclick = () => $('about').showModal(); $('setBtn').onclick = () => $('settings').showModal();
+$('premove').checked = store.get('premove')!=='off'; $('premove').onchange = () => store.set('premove', $('premove').checked?'on':'off');
 
 function seek(tc, open=false){
   if (G) return;
   me.seek = tc; me.open = open; update();
   $('status').textContent = `Waiting for an opponent (${tc})`;
 }
+for (const [c,f] of [['c1','r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R'],['c2','rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR'],['c3','r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR']]) paint($(c), new Chess(f + ' b - - 0 3'));
 for (const [tc,label] of [['1+0','Bullet'],['2+1','Bullet'],['3+0','Blitz'],['3+2','Blitz'],['5+0','Blitz'],['5+2','Blitz'],['5+3','Blitz'],['10+0','Rapid'],['10+5','Rapid'],['15+10','Rapid'],['30+0','Classical'],['30+20','Classical']]){
-  const b = el('button', tc); b.append(el('small', label)); b.onclick = () => seek(tc); $('times').append(b);
+  const b = el('button', tc); b.onclick = () => seek(tc); $('t'+label).append(b);
 }
 const custom = () => `${Math.min(180,Math.max(1,+$('min').value|0))}+${Math.min(60,Math.max(0,+$('inc').value|0))}`;
 $('create').onclick = () => seek(custom(), true);
@@ -91,7 +84,7 @@ function sync(){
     $(side).replaceChildren();
     if (games[i]){
       const g = games[i].game, box = el('div','', 'board'), wrap = el('div','', 'watch');
-      try { draw(box, new Chess(g.fen)); } catch { continue; }
+      try { paint(box, new Chess(g.fen)); } catch { continue; }
       wrap.append(el('p', g.b), box, el('p', g.w)); $(side).append(wrap);
     }
   }
@@ -111,12 +104,12 @@ function sync(){
 async function start(d){
   if (G) return;
   const color = d.w.id===id ? 'w' : 'b', [min,inc] = d.tc.split('+').map(Number);
-  const g = G = {d, color, inc, chess:new Chess(), t:{w:min*60, b:min*60}, at:Date.now(), sel:null, over:false, joined:false};
+  const g = G = {d, color, inc, chess:new Chess(), t:{w:min*60, b:min*60}, at:Date.now(), over:false, joined:false};
   me.seek = null; me.open = false;
   me.game = color==='w' ? {w:d.w.name, b:d.b.name, fen:g.chess.fen()} : null; update();
   $('home').hidden = true; $('game').hidden = false; $('log').replaceChildren();
   $('me').textContent = name; $('opp').textContent = color==='w' ? d.b.name : d.w.name;
-  render();
+  board.reset(); render();
 
   let pc = null, tx = null;
   const res = await fetch('/api/turn').catch(() => null);
@@ -172,7 +165,7 @@ const send = (event, payload) => G?.ch?.send({type:'broadcast', event, payload})
 const say = text => { $('log').append(el('p', text)); $('log').scrollTop = 1e9; };
 function clock(c){ return G.t[c] - (G.joined && !G.over && G.chess.turn()===c ? (Date.now()-G.at)/1000 : 0); }
 function render(){
-  draw($('board'), G.chess, G.color==='b', G.sel, click);
+  board.draw();
   tick();
 }
 function tick(){
@@ -182,13 +175,10 @@ function tick(){
   if (!G.over && clock(G.color)<=0){ const why = name + ' ran out of time'; send('end', {why}); end(why); }
 }
 setInterval(tick, 250);
-function click(sq){
-  if (!G.joined || G.over || G.chess.turn()!==G.color) return;
-  if (G.chess.get(sq)?.color===G.color){ G.sel = sq; return render(); }
-  if (!G.sel) return;
-  const move = {from:G.sel, to:sq, promotion:'q'}, left = clock(G.color);
-  G.sel = null;
-  try { G.chess.move(move); } catch { return render(); }
+function onMove(from, to){
+  if (!G || !G.joined || G.over || G.chess.turn()!==G.color) return;
+  const move = {from, to, promotion:'q'}, left = clock(G.color);
+  try { G.chess.move(move); } catch { return; }
   G.t[G.color] = left + G.inc; G.at = Date.now();
   send('move', {move, t:G.t}); after();
 }
@@ -212,14 +202,17 @@ $('resign').onclick = () => {
 $('mute').onclick = () => { $('audio').muted = !$('audio').muted; $('mute').textContent = $('audio').muted ? 'Unmute opponent' : 'Mute opponent'; };
 $('chat').onsubmit = e => { e.preventDefault(); const text = $('msg').value.trim(); if (!text) return; send('chat', {text}); say('You: ' + text); $('msg').value = ''; };
 
-$('tos').showModal(); $('tos').oncancel = e => e.preventDefault();
+$('tos').oncancel = e => e.preventDefault();
 $('ok').onchange = () => $('enter').disabled = !$('ok').checked;
-$('enter').onclick = () => {
-  if (!$('ok').checked) return;
+function enter(){
   $('tos').close();
   lobby = db.channel('lobby', {config:{presence:{key:id}}})
     .on('presence', {event:'sync'}, sync)
     .on('broadcast', {event:'start'}, ({payload:d}) => { if (d.b.id===id && me.seek) start(d); })
     .subscribe(s => s==='SUBSCRIBED' && update());
-};
-</script></body></html>
+}
+$('enter').onclick = () => { if ($('ok').checked){ store.set('tos','1'); enter(); } };
+if (store.get('tos')) enter(); else $('tos').showModal();
+</script><script>window.si=window.si||function(){(window.siq=window.siq||[]).push(arguments)};</script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body></html>

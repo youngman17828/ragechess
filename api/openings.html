@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Openings and traps | Rage Chess</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}body{background:#101012;color:#f4f4f6;font:400 14px Poppins,sans-serif;padding:20px}
+a{color:inherit}button,input{font:inherit;color:inherit;background:#1b1b1f;border:1px solid #2c2c32;border-radius:12px;padding:8px 12px}button{cursor:pointer}
+main{display:grid;grid-template-columns:300px 18px minmax(0,500px) 300px;gap:18px;justify-content:center;margin-top:18px}
+.list{max-height:75vh;overflow:auto;margin-top:8px}.list button{display:block;width:100%;text-align:left;margin:3px 0}summary{cursor:pointer;padding:5px 0}h4{margin:12px 0 4px;color:#ff453a}
+#bar{background:#333;border-radius:9px;overflow:hidden;display:flex;flex-direction:column-reverse;aspect-ratio:18/500}#fill{background:#eee;height:50%;transition:height .3s}
+.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:14px;overflow:hidden;container-type:inline-size}
+.sq{display:grid;place-items:center;background:#e9e9ec;font-size:9.5cqw;line-height:1;cursor:pointer}.d{background:#9b9ba3}.hint{box-shadow:inset 0 0 0 4px #30d158}.sel{box-shadow:inset 0 0 0 4px #ff453a}
+.w{color:#fff;-webkit-text-stroke:1px #222}.k{color:#18181b}.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}p{margin-top:8px}.dim{color:#8e8e96}
+@media(max-width:1200px){main{grid-template-columns:18px minmax(0,500px)}main>aside{grid-column:1/-1;order:2}}
+</style></head><body>
+<a href="/">Back to play</a>
+<main>
+<aside><input id="q" placeholder="Search openings" style="width:100%"><p class="dim" id="count">Loading…</p><h4>Traps</h4><div id="traps"></div><div class="list" id="list"></div></aside>
+<div id="bar" title="Stockfish evaluation"><div id="fill"></div></div>
+<section><div class="board" id="board"></div>
+<div class="row"><button id="prev">Back</button><button id="next">Next</button><button id="white">Train as White</button><button id="black">Train as Black</button></div>
+<p id="eval" class="dim"></p><p id="note" role="status"></p></section>
+<aside><h3 id="title">Pick an opening</h3><p class="dim" id="moves"></p><p id="about"></p><p id="stats"></p><div class="row"><button id="rank">Rank popular openings</button></div><div id="ranking"></div></aside>
+</main>
+<script type="module">
+import {Chess} from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => Object.assign(document.createElement(tag), {textContent:text ?? '', className:cls ?? ''});
+const ABOUT = {
+ 'Italian Game':'One of the oldest recorded openings, studied by Italian players such as Greco in the 1600s. White aims the bishop at f7.',
+ 'Ruy Lopez':'Named after the Spanish priest Ruy López, who wrote about it in 1561. White puts long-term pressure on Black’s centre.',
+ 'Sicilian Defense':'Recorded by Italian writers around 1600. Black fights for the centre from the side and gets sharp, unbalanced games.',
+ 'French Defense':'Named after an 1834 correspondence game won by a Paris team. Solid, with a counterattack on White’s centre.',
+ 'Caro-Kann Defense':'Named after Horatio Caro and Marcus Kann, who analysed it in the 1880s. Very solid.',
+ "Queen's Gambit":'Known since the late 1400s. White offers a wing pawn to take over the centre.',
+ "King's Gambit":'The great attacking opening of the 1800s. White gives up a pawn for speed and open lines.',
+ 'English Opening':'Popularised by the English champion Howard Staunton in the 1840s. Flexible and positional.',
+ 'Catalan Opening':'Introduced under this name at Barcelona in 1929. Quiet pressure with a fianchettoed bishop.',
+ 'Scotch Game':'Got its name from an 1820s correspondence match between Edinburgh and London. White opens the centre early.'
+};
+const TRAPS = [
+ ['Fool’s Mate','f3 e5 g4 Qh4#','Counter: don’t open your king with f3 and g4.'],
+ ['Scholar’s Mate','e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#','Counter: play 3…g6 instead of 3…Nf6.'],
+ ['Légal Trap','e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6 Nxe5 Bxd1 Bxf7+ Ke7 Nd5#','Counter: play 5…dxe5. Don’t take the queen.'],
+ ['Blackburne Shilling','e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5 Nxf7 Qxg2 Rf1 Qxe4+ Be2 Nf3#','Counter: play 4.Nxd4 and leave the e5 pawn.'],
+ ['Elephant Trap','d4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5 Nxd5 Nxd5 Bxd8 Bb4+ Qd2 Bxd2+ Kxd2 Kxd8','Counter: play 6.e3 instead of grabbing d5.'],
+ ['Noah’s Ark','e4 e5 Nf3 Nc6 Bb5 a6 Ba4 d6 d4 b5 Bb3 Nxd4 Nxd4 exd4 Qxd4 c5 Qd5 Be6 Qc6+ Bd7 Qd5 c4','Counter: don’t take on d4 with the queen at move 8. Play 8.Bd5 or 8.c3.'],
+ ['Siberian Trap','e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 e6 Bc4 Qc7 O-O Nf6 Qe2 Ng4 h3 Nd4','Counter: don’t play 9.h3.'],
+ ['Lasker Trap','d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2 dxe3 Bxb4 exf2+ Ke2 fxg1=N+','Counter: play 4.Nf3 instead of 4.e3.'],
+ ["Halosar Trap","d4 d5 e4 dxe4 Nc3 Nf6 f3 exf3 Qxf3 Qxd4 Be3 Qb4 O-O-O Bg4 Nb5","Counter: play 5…c6 or 5…g6 instead of taking on d4."],
+ ["Kieninger Trap","d4 Nf6 c4 e5 dxe5 Ng4 Bf4 Nc6 Nf3 Bb4+ Nbd2 Qe7 a3 Ngxe5 axb4 Nd3#","Counter: play 8.Nxe5 and don’t grab the bishop."],
+ ["Monticelli Trap","d4 Nf6 c4 e6 Nf3 Bb4+ Bd2 Bxd2+ Qxd2 b6 g3 Bb7 Bg2 O-O Nc3 Ne4 Qc2 Nxc3 Ng5","Counter: play 8…d6 instead of 8…Ne4."],
+ ["Rubinstein Trap","d4 d5 Nf3 Nf6 c4 e6 Bg5 Nbd7 e3 Be7 Nc3 O-O Rc1 Re8 Qc2 a6 cxd5 exd5 Bd3 c6 O-O Ne4 Bf4 f5 Nxd5 cxd5 Bc7","Counter: trade on c3 at move 12 instead of 12…f5."],
+ ["Mortimer Trap","e4 e5 Nf3 Nc6 Bb5 Nf6 d3 Ne7 Nxe5 c6 Bc4 Qa5+ Nc3 Qxe5","Counter: don’t take on e5 at move 5."],
+ ["Tarrasch Trap","e4 e5 Nf3 Nc6 Bb5 d6 d4 Bd7 Nc3 Nf6 O-O Be7 Re1 O-O Bxc6 Bxc6 dxe5 dxe5 Qxd8 Raxd8 Nxe5 Bxe4 Nxe4 Nxe4 Nd3 f5 f3 Bc5+ Nxc5 Nxc5 Bg5 Rd5 Be7","Counter: play 7…exd4 instead of castling."],
+ ["Fishing Pole Trap","e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Ng4 h3 h5 hxg4 hxg4 Ne1 Qh4 f3 g3","Counter: don’t take the knight on g4."],
+ ["Magnus Smith Trap","e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 d6 Bc4 g6 Nxc6 bxc6 e5 dxe5 Bxf7+","Counter: don’t take on e5. Move the knight to g4 or d7."],
+ ["Würzburger Trap","e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4 d3 Qh4+ g3 Nxg3 Nf3 Qh5 Nxd5 Bg4 Nf4 Bxf3 Nxh5 Bxd1 hxg3 Bxc2 b3","Counter: play 5…Nxc3 instead of the queen check."]
+];
+const EXTRA = [["—","Intercontinental Ballistic Missile Gambit","e4 d5 Nf3 dxe4 Ng5 Nf6 d3 exd3 Bxd3 h6 Nxf7 Kxf7 Bg6+"],["—","Alekhine's Defense: Buntin Gambit","e4 Nf6 e5 Nd5 e6"],["—","Alekhine's Defense: John Tracy Gambit","e4 Nf6 Nf3"],["—","Alekhine's Defense: Krejcik Gambit","e4 Nf6 Bc4 Nxe4 Bxf7+"],["—","Alekhine's Defense: Geschev Gambit","e4 Nf6 Nc3 d5 exd5 c6"],["—","Alekhine's Defense: O'Sullivan Gambit","e4 Nf6 e5 Nd5 d4 b5"],["—","Bird's Opening: Hobbs Gambit","f4 g5"],["—","Bird's Opening: Platz Gambit","e4 e5 f4"],["—","Bird's Opening: Siegener Gambit","f4 e5 d4 exd4 Nf3 c5 c3"],["—","Bishop's Opening: Keidansky Gambit","e4 e5 Bc4 Nf6 d4 exd4 Nf3 Nxe4 Qxd4"],["—","Caro-Kann Defense: Schaeffer Gambit","e4 c6 Bc4 d5 Bb3 dxe4 Qh5"],["—","English Opening: Hickmann Gambit","c4 f5 e4"],["—","English Opening: Schulz Gambit","c4 d5 cxd5 Nf6"],["—","English Opening: Ferenc Gambit","c4 f5 Nc3 Nf6 e4"],["—","French Defense: Ruisdonk Gambit","e4 e6 d4 d5 e5 c5 Nf3 cxd4 Bd3"],["—","Indian Defense: Arafat Gambit","d4 Nf6 e4 Nxe4 Bd3 Nf6 Bg5"],["—","Indian Defense: Stummer Gambit","d4 Nf6 g4 Nxg4 e4 d6 Be2 Nf6 Nc3"],["—","Italian Game: Neumann Gambit","e4 e5 Nf3 Nc6 c3 Nf6 Bc4"],["—","Italian Game: Kloss Gambit","e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nb4"],["—","King's Gambit: Orsini Gambit","e4 e5 f4 exf4 b3"],["—","King's Gambit: Pickler Gambit","e4 e5 f4 d5 exd5 c6 dxc6 Bc5"],["—","Queen's Gambit: Argentinian Gambit","d4 d5 c4 Bf5 cxd5 Bxb1 Qa4+ c6 dxc6 Nxc6"],["—","Queen's Gambit: Billinger Gambit","d4 d5 c4 dxc4 e3 e5 Bxc4 exd4 Qb3 Qe7 a3"],["—","Sicilian Defense: Coles Gambit","e4 c5 Nf3 a6 d4 cxd4 Bc4"],["—","Sicilian Defense: Nanu Gambit","e4 c5 b4 cxb4 a3 d5 exd5 Qxd5 Nf3 e5 c4 Qe6 Bd3"],["—","Vienna Game: Quelle Gambit","e4 e5 Nc3 Nc6 f4 Bc5 fxe5 d6"],["—","Vienna Game: Erben Gambit","e4 e5 Nc3 Nf6 g3 d5 exd5 c6"],["—","Aasum Gambit","Nc3 d5 e4 dxe4 Bc4"],["—","Balkan Gambit","e4 e6 Nf3 d5 d3 dxe4 Ng5"],["—","Jalalabad Defense","e4 e5 Nf3 c5"]];
+const game = new Chess();
+let line = [], train = null, sel = null, hint = null, version = 0;
+
+const style = n => /Gambit|Attack|Trap|Mate/.test(n) ? 'Aggressive' : /Defense|System/.test(n) ? 'Solid' : 'Balanced';
+const uci = m => m.from + m.to + (m.promotion || '');
+const sans = pgn => pgn.replace(/\d+\.+/g,' ').trim().split(/\s+/);
+
+// Stockfish 10 (GPL) in a background worker
+const engine = new Worker(URL.createObjectURL(new Blob(["importScripts('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js')"])));
+let job = null, queued = null;
+function run(j){ job = j; engine.postMessage('position fen ' + j.fen); engine.postMessage('go depth 12'); }
+function think(){
+  const j = {fen:game.fen(), turn:game.turn(), v:version};
+  if (game.isGameOver()) return;
+  if (job){ queued = j; engine.postMessage('stop'); } else run(j);
+}
+engine.onmessage = ({data}) => {
+  const s = String(data).match(/score (cp|mate) (-?\d+)/);
+  if (s && job?.v===version){
+    const n = +s[2] * (job.turn==='w' ? 1 : -1);
+    $('eval').textContent = 'Stockfish: ' + (s[1]==='mate' ? 'mate in ' + Math.abs(n) + ' for ' + (n>0?'White':'Black') : (n>0?'+':'') + (n/100).toFixed(1));
+    $('fill').style.height = (s[1]==='mate' ? (n>0?100:0) : 100/(1+Math.exp(-n/250))) + '%';
+  }
+  if (!String(data).startsWith('bestmove')) return;
+  const done = job, m = String(data).split(' ')[1]; job = null;
+  if (queued){ const j = queued; queued = null; return run(j); }
+  if (done.v!==version || !train) return;
+  const mv = {from:m.slice(0,2), to:m.slice(2,4), promotion:m[4]};
+  if (game.turn()===train){ if (!hint){ hint = mv; draw(); } }
+  else setTimeout(() => { if (done.v===version){ game.move(mv); step(); } }, 500);
+};
+
+function draw(){
+  const cells = game.board().flatMap((r,y) => r.map((p,x) => ({p, sq:'abcdefgh'[x]+(8-y), dark:(x+y)%2})));
+  if (train==='b') cells.reverse();
+  $('board').replaceChildren(...cells.map(c => {
+    const d = el('div','','sq' + (c.dark?' d':'') + (c.sq===sel?' sel':'') + (hint && (c.sq===hint.from||c.sq===hint.to)?' hint':''));
+    if (c.p) d.append(el('span', {p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'}[c.p.type]+'\uFE0E', c.p.color==='w'?'w':'k'));
+    d.onclick = () => click(c.sq); return d;
+  }));
+}
+function step(){
+  version++; sel = null; hint = null; $('note').textContent = '';
+  if (train){
+    const n = game.history().length, inBook = n < line.length && game.history().every((m,i) => m===line[i]);
+    if (game.isGameOver()) $('note').textContent = 'Game over';
+    else if (inBook){
+      const t = new Chess(game.fen()), m = t.move(line[n]);
+      if (game.turn()===train){ hint = m; $('note').textContent = 'Play the highlighted move: ' + m.san; }
+      else { const v = version; setTimeout(() => { if (v===version){ game.move(line[n]); step(); } }, 500); }
+    } else $('note').textContent = 'Out of the line. Stockfish is playing; green shows its best move for you.';
+  }
+  draw(); think();
+}
+function click(sq){
+  if (game.turn()!==(train || game.turn())) return;
+  if (game.get(sq)?.color===game.turn()){ sel = sq; return draw(); }
+  if (!sel) return;
+  try {
+    const t = new Chess(game.fen()), m = t.move({from:sel, to:sq, promotion:'q'});
+    const n = game.history().length;
+    if (train && n<line.length && game.history().every((x,i)=>x===line[i]) && m.san!==line[n]){ $('note').textContent = 'Not the line. Try the green move.'; return; }
+    game.move(m.san); step();
+  } catch { sel = null; draw(); }
+}
+async function explore(moves){
+  const g = new Chess(), play = moves.map(m => uci(g.move(m))).join(',');
+  const r = await fetch('/api/explorer?play=' + play);
+  if (!r.ok) throw new Error(r.status);
+  const d = await r.json();
+  return {...d, total:d.white + d.draws + d.black};
+}
+async function open(name, pgn, about){
+  line = sans(pgn); train = null; game.reset(); line.forEach(m => game.move(m)); step();
+  $('title').textContent = name; $('moves').textContent = pgn;
+  $('about').textContent = style(name) + '. ' + (about || ABOUT[name.split(':')[0]] || '');
+  $('stats').textContent = 'Loading master games…';
+  try {
+    const d = await explore(line); if ($('title').textContent!==name) return;
+    const pc = x => d.total ? Math.round(100*x/d.total) + '%' : '0%';
+    $('stats').replaceChildren(el('p', `${d.total} master games. White ${pc(d.white)}, draw ${pc(d.draws)}, Black ${pc(d.black)}`),
+      ...d.topGames.map(x => el('p', `${x.white.name} vs ${x.black.name}, ${x.year}`, 'dim')));
+  } catch { $('stats').textContent = 'Win rates are unavailable right now.'; }
+}
+const item = (label, name, pgn, about) => { const b = el('button', label); b.onclick = () => open(name, pgn, about); return b; };
+$('traps').append(...TRAPS.map(([n,m,c]) => item(n, n, m, c)));
+$('prev').onclick = () => { train = null; game.undo(); step(); };
+$('next').onclick = () => { const n = game.history().length; if (line[n] && game.history().every((m,i)=>m===line[i])){ train = null; game.move(line[n]); step(); } };
+for (const [id,c] of [['white','w'],['black','b']]) $(id).onclick = () => { train = c; game.reset(); step(); };
+
+$('rank').onclick = async () => {
+  $('rank').disabled = true; const out = [];
+  for (const [n,m] of [['Italian Game','e4 e5 Nf3 Nc6 Bc4'],['Ruy Lopez','e4 e5 Nf3 Nc6 Bb5'],['Sicilian Defense','e4 c5'],['French Defense','e4 e6'],['Caro-Kann Defense','e4 c6'],["Queen's Gambit",'d4 d5 c4'],["King's Gambit",'e4 e5 f4'],['English Opening','c4'],['Catalan Opening','d4 Nf6 c4 e6 g3'],['Scotch Game','e4 e5 Nf3 Nc6 d4'],["King's Indian Defense",'d4 Nf6 c4 g6'],['Scandinavian Defense','e4 d5']]){
+    try {
+      const l = m.split(' '), d = await explore(l), side = l.length%2 ? 'White' : 'Black';
+      out.push({n, side, s:100*((side==='White'?d.white:d.black) + d.draws/2)/d.total, m});
+    } catch {}
+    $('ranking').replaceChildren(...out.sort((a,b)=>b.s-a.s).map((o,i) => item(`${i+1}. ${o.n}: ${o.s.toFixed(1)}% for ${o.side}, ${style(o.n)}`, o.n, o.m)));
+  }
+  if (!out.length) $('ranking').textContent = 'Win rates are unavailable right now.';
+  $('rank').disabled = false;
+};
+
+step();
+try {
+  const files = await Promise.all([...'abcde'].map(f => fetch(`https://raw.githubusercontent.com/lichess-org/chess-openings/master/${f}.tsv`).then(r => { if (!r.ok) throw 0; return r.text(); })));
+  const all = files.flatMap(t => t.trim().split('\n').slice(1).map(l => l.split('\t'))).concat(EXTRA).sort((a,b) => a[1].localeCompare(b[1]));
+  const render = () => {
+    const q = $('q').value.toLowerCase(), families = new Map();
+    for (const o of all) if (o[1].toLowerCase().includes(q)){ const f = o[1].split(':')[0]; (families.get(f) || families.set(f,[]).get(f)).push(o); }
+    const nodes = []; let letter = '';
+    for (const [f,rows] of families){
+      if (f[0]!==letter) nodes.push(el('h4', letter = f[0]));
+      const d = el('details'); d.append(el('summary', `${f} (${rows.length})`));
+      d.ontoggle = () => { if (d.open && d.children.length===1) d.append(...rows.map(([eco,n,p]) => item(`${eco} ${n}`, n, p))); };
+      nodes.push(d);
+    }
+    $('list').replaceChildren(...nodes);
+    $('count').textContent = `${families.size} openings, ${[...families.values()].flat().length} lines`;
+  };
+  $('q').oninput = render; render();
+} catch { $('count').textContent = 'The opening list failed to load. Refresh to try again.'; }
+</script>
+<script>window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };</script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body></html>

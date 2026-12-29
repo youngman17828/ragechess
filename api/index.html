@@ -43,7 +43,7 @@ dialog{margin:auto;max-width:400px;padding:28px;background:var(--card);color:var
 import {Chess} from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 // Paste your Supabase project URL and anon (public) key here
-const db = createClient('https://kbercviyfmkrwyszgqfq.supabase.co', 'sb_publishable_XDwhgzmD1hGiWuuboQ68lQ_Tol_a1U2');
+const db = createClient('https://YOUR-PROJECT.supabase.co', 'YOUR-ANON-KEY');
 const $ = id => document.getElementById(id);
 const id = Math.random().toString(36).slice(2,10), name = 'Guest-' + id.slice(0,4);
 const me = {id, name, seek:null, open:false, game:null};
@@ -222,4 +222,7 @@ $('enter').onclick = () => {
     .on('broadcast', {event:'start'}, ({payload:d}) => { if (d.b.id===id && me.seek) start(d); })
     .subscribe(s => s==='SUBSCRIBED' && update());
 };
-</script></body></html>
+</script>
+<script>window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };</script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body></html>

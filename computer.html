@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Play Stockfish | Rage Chess</title><link rel="stylesheet" href="ui.css"></head><body>
+<a class="btn" href="/">Home</a>
+<main class="play" style="margin-top:14px"><div class="board" id="board"></div>
+<div><h4>Play Stockfish</h4><p>Level <b id="n">5</b> of 20</p><input id="level" type="range" min="0" max="20" value="5" style="width:100%">
+<div class="row"><button class="go" id="white">New game as White</button><button id="black">New game as Black</button><button id="undo">Take back</button></div><p id="status" role="status">Your move.</p></div></main>
+<script type="module">
+import {Chess} from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
+import {Board} from './board.js';
+const $=id=>document.getElementById(id);
+let game=new Chess(), me='w', busy=false, v=0, asked=0;
+const engine=new Worker(URL.createObjectURL(new Blob(["importScripts('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js')"])));
+const board=Board($('board'),{get:()=>game,flip:()=>me==='b',side:()=>me,active:()=>!game.isGameOver(),premove:true,onMove(from,to){
+  if(game.turn()!==me)return; try{game.move({from,to,promotion:'q'})}catch{return} next();
+}});
+function next(){
+  board.draw();
+  $('status').textContent=game.isCheckmate()?(game.turn()===me?'Checkmate. Stockfish wins.':'Checkmate. You win!'):game.isGameOver()?'Draw.':game.turn()===me?'Your move.':'Stockfish is thinking…';
+  if(!busy&&game.turn()!==me&&!game.isGameOver()){
+    busy=true; asked=v; const l=+$('level').value;
+    engine.postMessage('setoption name Skill Level value '+l);
+    engine.postMessage('position fen '+game.fen()); engine.postMessage('go depth '+(1+Math.round(l*.7)));
+  }
+}
+engine.onmessage=({data})=>{
+  if(!String(data).startsWith('bestmove'))return; busy=false; const m=data.split(' ')[1];
+  if(asked===v&&game.turn()!==me)game.move({from:m.slice(0,2),to:m.slice(2,4),promotion:m[4]});
+  next();
+};
+const start=c=>{v++;me=c;game=new Chess();board.reset();next()};
+$('white').onclick=()=>start('w'); $('black').onclick=()=>start('b');
+$('level').oninput=()=>$('n').textContent=$('level').value;
+$('undo').onclick=()=>{v++;game.undo();if(game.turn()!==me)game.undo();board.reset();next()};
+board.draw();
+</script></body></html>
