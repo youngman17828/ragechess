@@ -100,10 +100,10 @@ function step(){
   }
   draw(); think();
 }
-function onMove(from, to){
+function onMove(from, to, p){
   if (game.turn()!==(train || game.turn())) return;
   try {
-    const t = new Chess(game.fen()), m = t.move({from, to, promotion:'q'});
+    const t = new Chess(game.fen()), m = t.move({from, to, promotion:p||'q'});
     const n = game.history().length;
     if (train && n<line.length && game.history().every((x,i)=>x===line[i]) && m.san!==line[n]){ $('note').textContent = 'Not the line. Try the green move.'; return; }
     game.move(m.san); step();

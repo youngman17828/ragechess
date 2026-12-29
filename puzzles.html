@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Puzzles | Rage Chess</title><link rel="stylesheet" href="ui.css"></head><body>
+<a class="btn" href="/">Home</a>
+<main class="play" style="margin-top:14px"><div class="board" id="board"></div>
+<div class="glass" style="align-self:start"><h3>Puzzles</h3><p>Daily streak: <b id="streak">0</b></p><p id="status" role="status">Loading…</p><div class="row"><button class="go" id="next">Next puzzle</button><button id="daily">Today’s puzzle</button></div><p class="dim">Puzzles from Lichess.</p></div></main>
+<script type="module">
+import {Chess} from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
+import {Board,store} from './board.js';
+const $=id=>document.getElementById(id), day=d=>new Date(Date.now()-d*864e5).toDateString();
+let game=new Chess(), sol=[], me='w', i=0;
+const streak=()=>[day(0),day(1)].includes(store.get('last'))?+store.get('streak')||0:0;
+$('streak').textContent=streak();
+const board=Board($('board'),{get:()=>game,flip:()=>me==='b',side:()=>me,active:()=>i<sol.length,onMove(from,to,p){
+  const want=sol[i]; let m; try{m=game.move({from,to,promotion:p||'q'})}catch{return}
+  if(from+to+(m.promotion||'')!==want&&!game.isCheckmate()){game.undo();$('status').textContent='Not that one. Try again.';return}
+  i=game.isCheckmate()?sol.length:i+1; board.draw();
+  if(i>=sol.length){ $('status').textContent='Solved!'; if(store.get('last')!==day(0)){store.set('streak',streak()+1);store.set('last',day(0));} $('streak').textContent=streak(); return; }
+  $('status').textContent='Good. Keep going.';
+  setTimeout(()=>{const r=sol[i++];game.move({from:r.slice(0,2),to:r.slice(2,4),promotion:r[4]});board.draw()},600);
+}});
+async function load(path){
+  $('status').textContent='Loading…';
+  try{
+    const d=await (await fetch('https://lichess.org/api/puzzle/'+path)).json();
+    game=new Chess(); game.loadPgn(d.game.pgn); sol=d.puzzle.solution; i=0; me=game.turn(); board.reset(); board.draw();
+    $('status').textContent=(me==='w'?'White':'Black')+' to move. Find the best move.';
+  }catch{ $('status').textContent='Couldn’t load a puzzle. Try again in a minute.'; }
+}
+$('next').onclick=()=>load('next'); $('daily').onclick=()=>load('daily'); load('daily');
+</script></body></html>

@@ -5,6 +5,30 @@ const root=document.documentElement; root.dataset.theme=store.get('theme')||'dar
 const t=Object.assign(document.createElement('button'),{id:'theme',textContent:'Light / Dark'});
 t.onclick=()=>store.set('theme',root.dataset.theme=root.dataset.theme==='dark'?'light':'dark');
 document.body.append(t);
+// Sounds are generated in the browser, no audio files
+let ac;
+export function sound(kind){
+  if(store.get('sound')==='off')return;
+  try{
+    ac=ac||new AudioContext(); ac.resume();
+    const notes={move:[220],capture:[160,90],castle:[220,260],check:[660,880],mate:[523,415,330,196],end:[440,330],ui:[500]}[kind];
+    notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*(kind==='mate'?.16:.07);
+      o.type=kind==='check'||kind==='mate'?'triangle':'sine'; o.frequency.setValueAtTime(f,t);
+      g.gain.setValueAtTime(kind==='ui'?.025:.18,t); g.gain.exponentialRampToValueAtTime(.001,t+(kind==='mate'?.35:.09));
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t+.4)});
+  }catch{}
+}
+const sb=Object.assign(document.createElement('button'),{id:'snd'});
+const label=()=>sb.textContent='Sound '+(store.get('sound')==='off'?'off':'on'); label();
+sb.onclick=()=>{store.set('sound',store.get('sound')==='off'?'on':'off');label()};
+document.body.append(sb);
+addEventListener('click',e=>{if(e.target.closest('button,a'))sound('ui')});
+const skin=Object.assign(document.createElement('select'),{id:'skin',ariaLabel:'Board colours'});
+const SKINS={Blue:['#e8edf9','#4b73c4'],'Chess.com':['#ebecd0','#739552'],Lichess:['#f0d9b5','#b58863'],Grey:['#e9e9ec','#8b8b93'],Purple:['#efe7fb','#8a63c8']};
+skin.innerHTML=Object.keys(SKINS).map(k=>`<option>${k}</option>`).join('');
+const dress=k=>{const[l,d]=SKINS[k]||SKINS.Blue;root.style.setProperty('--l',l);root.style.setProperty('--dk',d)};
+skin.value=store.get('skin')||'Blue';dress(skin.value);skin.onchange=()=>{store.set('skin',skin.value);dress(skin.value)};
+document.body.append(skin);
 const F='abcdefgh';
 export function paint(box,chess,{flip=false,marks={},last,sel,dots=[],pre,arrows=[]}={}){
   let h='';
@@ -14,11 +38,18 @@ export function paint(box,chess,{flip=false,marks={},last,sel,dots=[],pre,arrows
     h+=`<div class="${c}">${p?`<img src="${P[p.color+p.type]}" alt="${p.color+p.type}" draggable="false">`:''}${i%8===0?`<i>${s[1]}</i>`:''}${i>55?`<u>${s[0]}</u>`:''}</div>`;
   }
   const at=s=>{let x=F.indexOf(s[0]),y=8-s[1];if(flip){x=7-x;y=7-y}return[x+.5,y+.5]};
-  h+='<svg viewBox="0 0 8 8"><marker id="a" viewBox="0 0 4 4" refX="2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4z" fill="#15a34a"/></marker>'+arrows.map(([a,b])=>`<line x1="${at(a)[0]}" y1="${at(a)[1]}" x2="${at(b)[0]}" y2="${at(b)[1]}" stroke="#15a34a" stroke-width=".17" opacity=".8" marker-end="url(#a)"/>`).join('')+'</svg>';
+  const path=([a,b])=>{
+    const[x,y]=at(a),[u,v]=at(b),dx=u-x,dy=v-y;
+    if(Math.abs(dx*dy)!==2)return `M${x} ${y}L${u} ${v}`;
+    // knight: long leg first, then a rounded turn
+    const tall=Math.abs(dy)===2,cx=tall?x:u,cy=tall?v:y,r=.45;
+    return `M${x} ${y}L${cx-(tall?0:Math.sign(dx)*r)} ${cy-(tall?Math.sign(dy)*r:0)}Q${cx} ${cy} ${cx+(tall?Math.sign(dx)*r:0)} ${cy+(tall?0:Math.sign(dy)*r)}L${u} ${v}`;
+  };
+  h+='<svg viewBox="0 0 8 8"><marker id="a" viewBox="0 0 4 4" refX="2.4" refY="2" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0L4 2L0 4z" fill="#22d3ee"/></marker>'+arrows.map(a=>`<path d="${path(a)}" fill="none" stroke="#22d3ee" stroke-width=".18" stroke-linecap="round" stroke-linejoin="round" opacity=".85" marker-end="url(#a)"/>`).join('')+'</svg>';
   box.innerHTML=h;
 }
 export function Board(box,o){
-  let sel=null,pre=null,drag=null,ghost=null,right=null,marks={},arrows=[];
+  let anim=0,seen=0,fell='',sel=null,pre=null,drag=null,ghost=null,right=null,marks={},arrows=[];
   const side=()=>o.side?.()||o.get().turn();
   const mine=()=>o.get().turn()===side();
   const canPre=()=>o.premove&&store.get('premove')!=='off';
@@ -28,13 +59,44 @@ export function Board(box,o){
     if(pre&&mine()){const m=pre;pre=null;if(o.active())return setTimeout(()=>o.onMove(m.from,m.to),50),draw()}
     const h=o.hint?.(),m={...marks};if(h){m[h.from]=m[h.to]='hint'}
     paint(box,g,{flip:o.flip?.(),marks:m,last:g.history({verbose:true}).at(-1),sel,pre,arrows,dots:sel&&mine()?g.moves({square:sel,verbose:true}).map(v=>v.to):[]});
+    effects(g);
+    if(drag)box.children[cell(drag)]?.classList.add('lift');
+    const h2=g.history({verbose:true}),l=h2.at(-1);
+    if(l&&h2.length>anim){
+      const img=box.children[cell(l.to)]?.querySelector('img'),a=box.children[cell(l.from)],b=box.children[cell(l.to)];
+      img?.animate([{transform:`translate(${a.offsetLeft-b.offsetLeft}px,${a.offsetTop-b.offsetTop}px)`},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'});
+      if(l.captured)b.insertAdjacentHTML('afterbegin',`<img class="taken" src="${P[(l.color==='w'?'b':'w')+l.captured]}" alt="">`);
+    }
+    anim=h2.length;
   }
+  function effects(g){
+    const hist=g.history({verbose:true}),n=hist.length,l=hist[n-1];
+    if(n>seen&&l)sound(g.isCheckmate()?'mate':g.inCheck()?'check':l.captured?'capture':/[kq]/.test(l.flags)?'castle':'move');
+    seen=n;
+    if(!g.isCheckmate()){fell='';return}
+    const fresh=fell!==g.fen(); fell=g.fen();
+    for(const img of box.querySelectorAll('img[alt$=k]')){
+      const lost=img.alt[0]===g.turn();
+      img.classList.add(lost?'fallen':'winner'); if(!fresh)img.style.animation='none';
+    }
+    if(fresh)box.insertAdjacentHTML('beforeend',`<div class="mate"><b>Checkmate</b>${g.turn()==='w'?'Black':'White'} wins</div>`);
+  }
+  const cell=s=>{const i=(8-s[1])*8+F.indexOf(s[0]);return o.flip?.()?63-i:i};
   const stop=()=>{ghost?.remove();ghost=drag=null};
-  const tryMove=to=>{const from=sel;sel=null;if(mine())o.onMove(from,to);else if(canPre())pre={from,to};draw()};
+  // glide the held piece back to its square
+  const back=(from)=>{const g=ghost,r=box.children[cell(from)].getBoundingClientRect();ghost=drag=null;if(!g)return draw();
+    g.style.transition='all .18s ease-out';g.style.left=r.x+r.width/2+'px';g.style.top=r.y+r.height/2+'px';setTimeout(()=>{g.remove();draw()},180)};
+  function promote(from,to){
+    const c=o.get().turn(),d=Object.assign(document.createElement('dialog'),{className:'promo'});
+    d.innerHTML=[...'qrbn'].map(p=>`<button value="${p}"><img src="${P[c+p]}" alt="${p}"></button>`).join('');
+    d.onclick=e=>{const b=e.target.closest('button');if(b){d.close();o.onMove(from,to,b.value);draw()}};
+    d.onclose=()=>{d.remove();draw()};document.body.append(d);d.showModal();
+  }
+  const tryMove=to=>{const from=sel;sel=null;if(mine()){const g=o.get(),pawn=g.get(from)?.type==='p'&&/[18]/.test(to[1]);if(pawn&&store.get('autoq')!=='on'&&g.moves({square:from,verbose:true}).some(m=>m.to===to))return promote(from,to);o.onMove(from,to)}else if(canPre())pre={from,to};draw()};
   box.oncontextmenu=e=>e.preventDefault();
   box.onmousedown=e=>{
     e.preventDefault();const s=sq(e);if(!s)return;
-    if(e.button===2){if(drag||sel||pre){stop();sel=pre=null;draw()}else right=s;return}
+    if(e.button===2){if(drag||sel||pre){sel=pre=null;drag?back(drag):draw()}else right=s;return}
     marks={};arrows=[];
     const p=o.get().get(s);
     if(o.active()&&p&&p.color===side()&&(mine()||canPre())){
@@ -51,7 +113,7 @@ export function Board(box,o){
       if(s===right)marks[s]=marks[s]?'':'red';
       else if(s){const i=arrows.findIndex(a=>a[0]===right&&a[1]===s);i<0?arrows.push([right,s]):arrows.splice(i,1)}
       right=null;draw();
-    }else if(e.button===0&&drag){const from=drag;stop();if(s&&s!==from&&sel)tryMove(s)}
+    }else if(e.button===0&&drag){const from=drag;if(s&&s!==from&&sel&&(!mine()||o.get().moves({square:from,verbose:true}).some(m=>m.to===s))){stop();tryMove(s)}else back(from)}
   });
   return {draw,reset(){sel=pre=null;marks={};arrows=[];stop()}};
 }
