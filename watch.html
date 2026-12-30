@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Watch | Rage Chess</title><link rel="stylesheet" href="ui.css"></head><body>
+<main class="arena">
+<div class="ptop"><span>Black</span><b class="clock" id="bc"></b></div><div class="board" id="board"></div><div class="pbot"><span>White</span><b class="clock" id="wc"></b></div>
+<div class="glass side"><div class="row"><a class="btn" href="/">Home</a></div><p id="status">Looking for game…</p>
+<div id="log" style="flex:1;min-height:0;overflow:auto"></div>
+<div class="row" id="quick"><button>😂</button><button>😱</button><button>🔥</button><button>blunder!</button></div>
+<form class="row" id="chat"><input id="msg" maxlength="200" placeholder="Trash talk (18+, be decent)"></form></div></main>
+<script type="module">
+import {Chess} from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+import {SUPABASE_URL,SUPABASE_KEY} from './config.js';
+import {paint,store,sound} from './board.js';
+const $=id=>document.getElementById(id), gid=new URLSearchParams(location.search).get('g');
+const name='Watcher-'+Math.random().toString(36).slice(2,6);
+let game=new Chess(), t=null, at=Date.now(), over=false;
+const say=s=>{const p=document.createElement('p');p.textContent=s;$('log').append(p);$('log').scrollTop=1e9};
+const fmt=s=>Math.floor(Math.max(s,0)/60)+':'+String(Math.floor(Math.max(s,0)%60)).padStart(2,'0');
+const draw=()=>paint($('board'),game,{last:game.history({verbose:true}).at(-1)});
+const load=p=>{const c=new Chess();c.loadPgn(p.pgn);if(c.history().length<game.history().length)return;game=c;t=p.t;at=p.at;$('status').textContent='Live';draw()};
+const who=p=>p.who==='w'?'White':'Black';
+const ch=createClient(SUPABASE_URL,SUPABASE_KEY).channel('game:'+gid)
+ .on('broadcast',{event:'state'},({payload})=>load(payload))
+ .on('broadcast',{event:'move'},({payload:p})=>{try{const m=game.move(p.move);t=p.t;at=Date.now();draw();sound(game.inCheck()?'check':m.captured?'capture':'move')}catch{ch.send({type:'broadcast',event:'hello',payload:{}})}})
+ .on('broadcast',{event:'chat'},({payload:p})=>say(who(p)+': '+String(p.text).slice(0,200)))
+ .on('broadcast',{event:'wchat'},({payload:p})=>say(String(p.name).slice(0,20)+': '+String(p.text).slice(0,200)))
+ .on('broadcast',{event:'end'},({payload:p})=>{over=true;$('status').textContent=String(p.why)})
+ .subscribe(s=>{if(s==='SUBSCRIBED')ch.send({type:'broadcast',event:'hello',payload:{name}})});
+const talk=text=>{if(!store.get('tos')){say('Accept the terms on the home page first.');return}ch.send({type:'broadcast',event:'wchat',payload:{name,text}});say('You: '+text)};
+for(const b of $('quick').children)b.onclick=()=>talk(b.textContent);
+$('chat').onsubmit=e=>{e.preventDefault();const v=$('msg').value.trim();if(v)talk(v);$('msg').value=''};
+setInterval(()=>{if(!t)return;for(const c of 'wb')$(c+'c').textContent=fmt(t[c]-(!over&&game.turn()===c&&game.history().length?(Date.now()-at)/1000:0));if(game.isGameOver()){over=true;$('status').textContent='Game over'}},250);
+draw();
+</script></body></html>
