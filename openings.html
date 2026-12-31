@@ -80,24 +80,23 @@ engine.onmessage = ({data}) => {
   if (!String(data).startsWith('bestmove')) return;
   const done = job, m = String(data).split(' ')[1]; job = null;
   if (queued){ const j = queued; queued = null; return run(j); }
-  if (done.v!==version || !train) return;
+  if (done.v!==version || !train || inLine()) return;
   const mv = {from:m.slice(0,2), to:m.slice(2,4), promotion:m[4]};
   if (game.turn()===train){ if (!hint){ hint = mv; draw(); } }
   else setTimeout(() => { if (done.v===version){ game.move(mv); step(); } }, 500);
 };
 
 function draw(){ board.draw(); }
+const inLine = () => { const h = game.history(); return h.length<line.length && h.every((m,i) => m===line[i]); };
 function step(){
   version++; hint = null; $('note').textContent = '';
-  if (train){
-    const n = game.history().length, inBook = n < line.length && game.history().every((m,i) => m===line[i]);
-    if (game.isGameOver()) $('note').textContent = 'Game over';
-    else if (inBook){
-      const t = new Chess(game.fen()), m = t.move(line[n]);
-      if (game.turn()===train){ hint = m; $('note').textContent = 'Play the highlighted move: ' + m.san; }
-      else { const v = version; setTimeout(() => { if (v===version){ game.move(line[n]); step(); } }, 500); }
-    } else $('note').textContent = 'Out of the line. Stockfish is playing; green shows its best move for you.';
-  }
+  const n = game.history().length;
+  if (inLine()){
+    const m = new Chess(game.fen()).move(line[n]);
+    if (!train || game.turn()===train){ hint = m; $('note').textContent = `Move ${n+1} of ${line.length}: play ${m.san} (green).`; }
+    else { const v = version; setTimeout(() => { if (v===version){ game.move(line[n]); step(); } }, 500); }
+  } else if (game.isGameOver()) $('note').textContent = 'Line done. Press Back to replay it.';
+  else if (line.length) $('note').textContent = train ? 'Out of the line. Stockfish plays now.' : n===line.length && game.history().every((m,i) => m===line[i]) ? 'Line complete. Keep playing or press Back.' : 'You left the line. Press Back.';
   draw(); think();
 }
 function onMove(from, to, p){
@@ -105,7 +104,7 @@ function onMove(from, to, p){
   try {
     const t = new Chess(game.fen()), m = t.move({from, to, promotion:p||'q'});
     const n = game.history().length;
-    if (train && n<line.length && game.history().every((x,i)=>x===line[i]) && m.san!==line[n]){ $('note').textContent = 'Not the line. Try the green move.'; return; }
+    if (inLine() && m.san!==line[n]){ $('note').textContent = 'Not the line. Try the green move.'; return; }
     game.move(m.san); step();
   } catch {}
 }
@@ -118,7 +117,7 @@ async function explore(moves){
 }
 async function open(name, pgn, about){
   board.reset();
-  line = sans(pgn); train = null; game.reset(); line.forEach(m => game.move(m)); step();
+  line = sans(pgn); train = null; game.reset(); step();
   $('title').textContent = name; $('moves').textContent = pgn;
   $('about').textContent = style(name) + '. ' + (about || ABOUT[name.split(':')[0]] || '');
   $('stats').textContent = 'Loading master games…';

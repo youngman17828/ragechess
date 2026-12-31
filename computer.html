@@ -1,26 +1,27 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Play Stockfish | Rage Chess</title><link rel="stylesheet" href="ui.css"></head><body>
-<main class="arena">
-<div class="ptop"><span>😤 <b>Rook Rick</b> <span class="dim">level <span id="n">5</span></span></span></div>
+<main class="duel">
 <div class="board" id="board"></div>
-<div class="pbot"><span><b>Anonymous</b></span></div>
-<div class="glass side"><div class="row"><a class="btn" href="/">Home</a></div>
-<p class="glass" id="talk" style="margin:0;padding:12px">You again? Sit down.</p><input id="level" type="range" min="0" max="20" value="5" aria-label="Bot level">
-<p id="status" role="status">Your move.</p><div id="moves" style="flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:40px 1fr 1fr;align-content:start;gap:4px"></div>
-<div class="row"><button class="go" id="white">New: White</button><button id="black">New: Black</button><button id="undo">Take back</button><button id="review">Analyze</button></div></div></main>
+<div class="side">
+<div class="pr top"><div class="who"><span>Rook Rick · level <b id="n">5</b></span><div class="cap" id="ocap"></div></div></div>
+<div class="box" style="padding:10px"><a class="btn" href="/">Home</a><p id="talk" style="margin:0">You again? Sit down.</p><input id="level" type="range" min="0" max="20" value="5" aria-label="Bot level"><p id="status" role="status">Your move.</p>
+<div id="moves" class="mv" style="flex:1;min-height:0;overflow:auto"></div>
+<div class="acts"><button id="white">New: White</button><button id="black">New: Black</button><button id="undo">Take back</button><button id="review">Review (soon)</button></div></div>
+<div class="pr bot"><div class="who"><span><b id="myn">Anonymous</b></span><div class="cap" id="mcap"></div></div></div>
+</div></main>
 <script type="module">
 import {Chess} from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
-import {Board,endCard,saveGame} from './board.js';
+import {Board,endCard,saveGame,captures,moveRows,store} from './board.js';
 const $=id=>document.getElementById(id);
 let game=new Chess(), me='w', busy=false, v=0, asked=0;
 const engine=new Worker(URL.createObjectURL(new Blob(["importScripts('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js')"])));
-const board=Board($('board'),{get:()=>game,flip:()=>me==='b',side:()=>me,active:()=>!game.isGameOver(),premove:true,onMate(w){saveGame(game.pgn(),'vs Rook Rick');setTimeout(()=>endCard(w===me?'You won!':'Rick wins',w===me?'Luck. Pure luck.':'Too easy.',[['Analyze',()=>location.href='analysis.html'],['Rematch',()=>start(me)],['Home',()=>location.href='/']]),1100)},onMove(from,to,p){
+const board=Board($('board'),{get:()=>game,flip:()=>me==='b',side:()=>me,active:()=>!game.isGameOver(),premove:true,onMate(w){saveGame(game.pgn(),'vs Rook Rick');setTimeout(()=>endCard(w===me?'You won!':'Rick wins',w===me?'Luck. Pure luck.':'Too easy.',[['Game Review (soon)',()=>location.href='analysis.html'],['Rematch',()=>start(me)],['Home',()=>location.href='/']]),1100)},onMove(from,to,p){
   if(game.turn()!==me)return; try{game.move({from,to,promotion:p||'q'})}catch{return} next();
 }});
 const TALK={capture:['That was my piece!','Enjoy it while it lasts.','Rude.'],check:['Check? Cute.','Relax.'],gotcha:['Yoink.','Thanks for the free snack.','Did you need that?'],move:['My grandma plays faster.','Interesting… and by that I mean bad.','Are you sure about that?','Tick tock.','Bold move.']};
 function talk(){const l=game.history({verbose:true}).at(-1);if(!l)return;const k=l.captured?(l.color===me?'capture':'gotcha'):game.inCheck()?'check':'move';if(k!=='move'||Math.random()<.35)$('talk').textContent=TALK[k][Math.random()*TALK[k].length|0];}
 function next(){
   board.draw(); talk();
-  $('moves').innerHTML=game.history().map((m,i)=>(i%2?'':`<span class="dim">${i/2+1}.</span>`)+`<span>${m}</span>`).join(''); $('moves').scrollTop=1e6;
+  $('moves').innerHTML=moveRows(game); $('mcap').innerHTML=captures(game,me); $('ocap').innerHTML=captures(game,me==='w'?'b':'w'); $('moves').scrollTop=1e6;
   $('status').textContent=game.isCheckmate()?(game.turn()===me?'Checkmate. Stockfish wins.':'Checkmate. You win!'):game.isGameOver()?'Draw.':game.turn()===me?'Your move.':'Stockfish is thinking…';
   if(!busy&&game.turn()!==me&&!game.isGameOver()){
     busy=true; asked=v; const l=+$('level').value;
@@ -38,5 +39,6 @@ $('white').onclick=()=>start('w'); $('black').onclick=()=>start('b');
 $('review').onclick=()=>{saveGame(game.pgn(),'vs Rook Rick');location.href='analysis.html'};
 $('level').oninput=()=>$('n').textContent=$('level').value;
 $('undo').onclick=()=>{v++;game.undo();if(game.turn()!==me)game.undo();board.reset();next()};
+$('myn').textContent=(store.get('name')||'').trim().slice(0,16)||'Anonymous';
 board.draw();
 </script></body></html>
