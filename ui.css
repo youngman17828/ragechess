@@ -86,3 +86,7 @@ button,input,select,.btn{backdrop-filter:none;border-radius:8px;background:linea
 .pr .clock,.pr .who{background:#262421}.acts{background:none}#resign{background:linear-gradient(#e0484b,#b32b30)}
 .sq em{position:absolute;right:auto;left:50%;top:-12px;transform:translateX(-50%);width:auto;height:auto;border-radius:99px;padding:2px 10px;background:#fff!important;font:700 clamp(10px,1.8vmin,15px) Poppins;white-space:nowrap;z-index:4;box-shadow:0 2px 6px #0006}.sq em.lost{color:#e02b2b}.sq em.won{color:#6a9e3a}.board .sq.mated{background-image:linear-gradient(#e5484dcc,#e5484dcc)}
 .board,.sq:first-child{overflow:visible}
+/* board always centred, never bigger than the screen */
+.duel{--s:calc(min(100dvh - 40px,100vw - 660px) * var(--zoom,.86));grid-template-columns:270px var(--s) 310px!important;height:calc(100dvh - 24px);align-content:center;align-items:center;justify-content:center}
+.duel>*{grid-row:1}.duel>#comms{grid-column:1}.duel>.board{grid-column:2}.duel>.side{grid-column:3}
+@media(max-width:850px){.duel{--s:calc((100vw - 16px) * var(--zoom,1));height:auto}}

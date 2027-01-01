@@ -21,8 +21,8 @@ export function sound(kind){
   
   const src=S[{castle:'move',check:'move',end:'move'}[kind]||kind]; if(src)new Audio(src).play().catch(()=>{});
 }
-const SIZES={Normal:1,Big:1.15,Small:.82};
-const resize=k=>{root.style.setProperty('--zoom',SIZES[k]||1);zb.textContent='Board: '+(SIZES[k]?k:'Normal')};
+const SIZES={Normal:.86,Big:1,Small:.72};
+const resize=k=>{root.style.setProperty('--zoom',SIZES[k]||.86);zb.textContent='Board: '+(SIZES[k]?k:'Normal')};
 const zb=Object.assign(document.createElement('button'),{id:'zoom'});
 zb.onclick=()=>{const keys=Object.keys(SIZES),k=keys[(keys.indexOf(store.get('size')||'Normal')+1)%3];store.set('size',k);resize(k);const s=document.getElementById('sizepick');if(s)s.value=k};
 resize(store.get('size'));document.body.append(zb);
@@ -160,3 +160,6 @@ export function moveRows(chess){
   return chess.history({verbose:true}).map((m,i)=>{const icon=m.piece!=='p'&&m.san[0]!=='O';
     return(i%2?'':`<span class="dim">${i/2+1}.</span>`)+`<button data-n="${i+1}">${icon?`<img src="${P[m.color+m.piece]}" alt="">`:''}${icon?m.san.slice(1):m.san}</button>`}).join('');
 }
+// usernames: slurs fall back to Anonymous
+const BAD=/n+[i1!|l]+g{2,}[e3a4@]|n+[i1!|]+g+[e3]+r|f+[a4@]+g+[o0]+t|k+[i1]+k+e|ch[i1]nk|r+[e3]+t+[a4]+r+d/i;
+export function cleanName(n){const s=String(n||'').replace(/\s+/g,' ').trim().slice(0,16);return !s||BAD.test(s.replace(/[^a-z0-9!|@]/gi,''))?'Anonymous':s}
