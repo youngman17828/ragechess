@@ -1,26 +1,27 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Openings and traps | Rage Chess</title>
-<link rel="stylesheet" href="ui.css"><style>
-main{display:grid;grid-template-columns:270px 16px minmax(0,calc(100vh - 150px)) 300px;gap:18px;justify-content:center;margin-top:14px}
-.list{max-height:50vh;overflow:auto}.list button{display:block;width:100%;text-align:left;margin:4px 0}summary{cursor:pointer;padding:5px 0}
-#traps{display:grid;grid-template-columns:1fr 1fr;gap:10px}#traps button{font-size:12px;padding:10px 8px}
-#bar{background:#333;display:flex;flex-direction:column-reverse;align-self:start;height:min(100%,calc(100vh - 150px));border-radius:5px;overflow:hidden}#fill{background:#eee;height:50%;transition:height .3s}
-main>aside:last-child{background:var(--card);padding:18px;border-radius:8px;align-self:start}
-@media(max-width:1150px){main{grid-template-columns:16px minmax(0,1fr)}main>aside{grid-column:1/-1}}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Openings and traps | Rage Chess</title><link rel="stylesheet" href="ui.css"><style>
+body{padding:10px 16px}main{display:grid;grid-template-columns:270px 14px min(calc(100dvh - 70px),calc(100vw - 690px)) 340px;gap:14px;justify-content:center;margin-top:8px}
+aside{background:#262421;color:#eee;border-radius:10px;padding:14px;height:calc(100dvh - 70px);overflow:auto;font-size:15px;line-height:1.6}
+#list button{display:block;width:100%;text-align:left;margin:4px 0}summary{cursor:pointer;padding:5px 0}h4{margin:12px 0 6px;color:#48b4ff}
+#traps{display:grid;grid-template-columns:1fr 1fr;gap:8px}#traps button{font-size:12px;padding:9px 6px}
+#bar{background:#333;display:flex;flex-direction:column-reverse;border-radius:5px;overflow:hidden}#fill{background:#eee;height:50%;transition:height .3s}
+#seq{display:grid;grid-template-columns:34px 1fr 1fr;gap:5px;margin:10px 0}#seq b{background:#33312e;border-radius:6px;padding:4px 8px}#seq b.done{background:#4d7c2f}#seq b.now{outline:2px solid #48b4ff}
+#note{background:#33312e;border-radius:10px;padding:12px;margin:10px 0;font-weight:600}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.board .sq.opp{background-image:linear-gradient(#ff9500aa,#ff9500aa)}.board .sq.hint{box-shadow:inset 0 0 0 5px #22c55e}
+@media(max-width:1100px){main{grid-template-columns:14px 1fr}main>aside{grid-column:1/-1;height:auto;max-height:60vh}}</style></head><body>
 <a class="btn" href="/">Back to play</a>
 <main>
-<aside><input id="q" placeholder="Search openings" style="width:100%"><p class="dim" id="count">Loading…</p><h4>Traps</h4><div id="traps"></div><div class="list" id="list"></div></aside>
+<aside><input id="q" placeholder="Search openings" style="width:100%"><p class="dim" id="count">Loading…</p><h4>Traps</h4><div id="traps"></div><h4>Openings</h4><div id="list"></div></aside>
 <div id="bar" title="Stockfish evaluation"><div id="fill"></div></div>
-<section><div class="board" id="board"></div>
-<div class="row"><button id="prev">Back</button><button id="next">Next</button><button id="white">Train as White</button><button id="black">Train as Black</button></div>
-<p id="eval" class="dim"></p><p id="note" role="status"></p></section>
-<aside><h3 id="title">Pick an opening</h3><p class="dim" id="moves"></p><p id="about"></p><p id="stats"></p><div class="row"><button id="rank">Rank popular openings</button></div><div id="ranking"></div></aside>
+<div class="board" id="board" style="align-self:start"></div>
+<aside><h3 id="title">Pick an opening or trap</h3><p id="about" class="dim"></p><p id="note" role="status">Pick one on the left. Watch it, then play it yourself.</p>
+<div class="two"><button id="show">▶ Show me</button><button id="try" class="go">I try</button><button id="hintb">💡 Hint</button><button id="free">🐟 Play on</button></div>
+<div id="seq"></div><p id="eval" class="dim"></p><p id="stats"></p></aside>
 </main>
 <script type="module">
-import {Board} from './board.js';
 import {Chess} from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
-const $ = id => document.getElementById(id);
-const el = (tag, text, cls) => Object.assign(document.createElement(tag), {textContent:text ?? '', className:cls ?? ''});
+import {Board,endCard,sound} from './board.js';
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>Object.assign(document.createElement(tag),{textContent:text??'',className:cls??''});
 const ABOUT = {
  'Italian Game':'One of the oldest recorded openings, studied by Italian players such as Greco in the 1600s. White aims the bishop at f7.',
  'Ruy Lopez':'Named after the Spanish priest Ruy López, who wrote about it in 1561. White puts long-term pressure on Black’s centre.',
@@ -53,119 +54,79 @@ const TRAPS = [
  ["Würzburger Trap","e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4 d3 Qh4+ g3 Nxg3 Nf3 Qh5 Nxd5 Bg4 Nf4 Bxf3 Nxh5 Bxd1 hxg3 Bxc2 b3","Counter: play 5…Nxc3 instead of the queen check."]
 ];
 const EXTRA = [["—","Intercontinental Ballistic Missile Gambit","e4 d5 Nf3 dxe4 Ng5 Nf6 d3 exd3 Bxd3 h6 Nxf7 Kxf7 Bg6+"],["—","Alekhine's Defense: Buntin Gambit","e4 Nf6 e5 Nd5 e6"],["—","Alekhine's Defense: John Tracy Gambit","e4 Nf6 Nf3"],["—","Alekhine's Defense: Krejcik Gambit","e4 Nf6 Bc4 Nxe4 Bxf7+"],["—","Alekhine's Defense: Geschev Gambit","e4 Nf6 Nc3 d5 exd5 c6"],["—","Alekhine's Defense: O'Sullivan Gambit","e4 Nf6 e5 Nd5 d4 b5"],["—","Bird's Opening: Hobbs Gambit","f4 g5"],["—","Bird's Opening: Platz Gambit","e4 e5 f4"],["—","Bird's Opening: Siegener Gambit","f4 e5 d4 exd4 Nf3 c5 c3"],["—","Bishop's Opening: Keidansky Gambit","e4 e5 Bc4 Nf6 d4 exd4 Nf3 Nxe4 Qxd4"],["—","Caro-Kann Defense: Schaeffer Gambit","e4 c6 Bc4 d5 Bb3 dxe4 Qh5"],["—","English Opening: Hickmann Gambit","c4 f5 e4"],["—","English Opening: Schulz Gambit","c4 d5 cxd5 Nf6"],["—","English Opening: Ferenc Gambit","c4 f5 Nc3 Nf6 e4"],["—","French Defense: Ruisdonk Gambit","e4 e6 d4 d5 e5 c5 Nf3 cxd4 Bd3"],["—","Indian Defense: Arafat Gambit","d4 Nf6 e4 Nxe4 Bd3 Nf6 Bg5"],["—","Indian Defense: Stummer Gambit","d4 Nf6 g4 Nxg4 e4 d6 Be2 Nf6 Nc3"],["—","Italian Game: Neumann Gambit","e4 e5 Nf3 Nc6 c3 Nf6 Bc4"],["—","Italian Game: Kloss Gambit","e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nb4"],["—","King's Gambit: Orsini Gambit","e4 e5 f4 exf4 b3"],["—","King's Gambit: Pickler Gambit","e4 e5 f4 d5 exd5 c6 dxc6 Bc5"],["—","Queen's Gambit: Argentinian Gambit","d4 d5 c4 Bf5 cxd5 Bxb1 Qa4+ c6 dxc6 Nxc6"],["—","Queen's Gambit: Billinger Gambit","d4 d5 c4 dxc4 e3 e5 Bxc4 exd4 Qb3 Qe7 a3"],["—","Sicilian Defense: Coles Gambit","e4 c5 Nf3 a6 d4 cxd4 Bc4"],["—","Sicilian Defense: Nanu Gambit","e4 c5 b4 cxb4 a3 d5 exd5 Qxd5 Nf3 e5 c4 Qe6 Bd3"],["—","Vienna Game: Quelle Gambit","e4 e5 Nc3 Nc6 f4 Bc5 fxe5 d6"],["—","Vienna Game: Erben Gambit","e4 e5 Nc3 Nf6 g3 d5 exd5 c6"],["—","Aasum Gambit","Nc3 d5 e4 dxe4 Bc4"],["—","Balkan Gambit","e4 e6 Nf3 d5 d3 dxe4 Ng5"],["—","Jalalabad Defense","e4 e5 Nf3 c5"]];
-const game = new Chess();
-const board = Board($('board'), {get:()=>game, flip:()=>train==='b', side:()=>train, active:()=>true, hint:()=>hint, onMove});
-let line = [], train = null, hint = null, version = 0;
-
-const style = n => /Gambit|Attack|Trap|Mate/.test(n) ? 'Aggressive' : /Defense|System/.test(n) ? 'Solid' : 'Balanced';
-const uci = m => m.from + m.to + (m.promotion || '');
-const sans = pgn => pgn.replace(/\d+\.+/g,' ').trim().split(/\s+/);
-
+const game=new Chess();
+let line=[],mine='w',mode='free',v=0,hint=null,opp=null,title='';
+const note=t=>$('note').textContent=t, sans=p=>p.replace(/\d+\.+/g,' ').trim().split(/\s+/);
+const board=Board($('board'),{get:()=>game,flip:()=>mine==='b',side:()=>line.length?mine:game.turn(),active:()=>mode!=='show'&&!game.isGameOver(),hint:()=>hint,opp:()=>opp,onMove,
+  onMate(w){endCard(w===mine?'Good job! Checkmate!':'Checkmated','Want to go again?',[['Try again',play],['Keep browsing',()=>{}]])}});
+function draw(){
+  board.draw();
+  const n=game.history().length;
+  $('seq').replaceChildren(...line.flatMap((m,i)=>{const b=el('b',mode==='play'&&i>=n?'?':m,i<n?'done':i===n?'now':'');return i%2?[b]:[el('span',i/2+1+'.','dim'),b]}));
+}
+function apply(m){const r=game.move(m);hint=null;opp=r.color!==mine?r:null;draw();think()}
+const later=(fn,ms)=>{const t=v;setTimeout(()=>{if(t===v)fn()},ms)};
+function restart(m){v++;mode=m;hint=opp=null;game.reset();board.reset();document.querySelector('.end')?.remove();draw()}
+function show(){
+  if(!line.length)return;restart('show');note('Watch. Remember the moves.');
+  const step=()=>{const n=game.history().length;if(n>=line.length){note('Now press "I try" and play it yourself.');return}apply(line[n]);later(step,1100)};later(step,600);
+}
+function play(){if(!line.length)return;restart('play');note('You are '+(mine==='w'?'White':'Black')+'. Play the moves from memory.');reply()}
+function reply(){const n=game.history().length;if(n<line.length&&game.turn()!==mine)later(()=>{apply(line[game.history().length]);finish()},600)}
+function finish(){
+  if(mode!=='play'||game.history().length<line.length)return;
+  mode='free';note('Good job! You did '+title+'.');sound('mate');
+  if(!game.isCheckmate())endCard('Good job!','You learned '+title+'.',[['Try again',play],['Keep training',keep]]);
+}
+function keep(){mode='free';note('Stockfish plays now. Keep going.');draw();think()}
+function onMove(from,to,p){
+  if(game.turn()!==mine)return;
+  const n=game.history().length;
+  if(mode==='play'){
+    let m;try{m=new Chess(game.fen()).move({from,to,promotion:p||'q'})}catch{return}
+    if(m.san!==line[n]){note('Not that one. Try again, or press Hint.');return}
+    note('✓ Nice.');apply(m.san);finish();if(mode==='play')reply();
+  }else{try{apply({from,to,promotion:p||'q'})}catch{}}
+}
 // Stockfish 10 (GPL) in a background worker
-const engine = new Worker(URL.createObjectURL(new Blob(["importScripts('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js')"])));
-let job = null, queued = null;
-function run(j){ job = j; engine.postMessage('position fen ' + j.fen); engine.postMessage('go depth 12'); }
-function think(){
-  const j = {fen:game.fen(), turn:game.turn(), v:version};
-  if (game.isGameOver()) return;
-  if (job){ queued = j; engine.postMessage('stop'); } else run(j);
-}
-engine.onmessage = ({data}) => {
-  const s = String(data).match(/score (cp|mate) (-?\d+)/);
-  if (s && job?.v===version){
-    const n = +s[2] * (job.turn==='w' ? 1 : -1);
-    $('eval').textContent = 'Stockfish: ' + (s[1]==='mate' ? 'mate in ' + Math.abs(n) + ' for ' + (n>0?'White':'Black') : (n>0?'+':'') + (n/100).toFixed(1));
-    $('fill').style.height = (s[1]==='mate' ? (n>0?100:0) : 100/(1+Math.exp(-n/250))) + '%';
-  }
-  if (!String(data).startsWith('bestmove')) return;
-  const done = job, m = String(data).split(' ')[1]; job = null;
-  if (queued){ const j = queued; queued = null; return run(j); }
-  if (done.v!==version || !train || inLine()) return;
-  const mv = {from:m.slice(0,2), to:m.slice(2,4), promotion:m[4]};
-  if (game.turn()===train){ if (!hint){ hint = mv; draw(); } }
-  else setTimeout(() => { if (done.v===version){ game.move(mv); step(); } }, 500);
+const engine=new Worker(URL.createObjectURL(new Blob(["importScripts('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js')"])));
+let job=null,queued=null,best=null;
+function run(j){job=j;engine.postMessage('position fen '+j.fen);engine.postMessage('go depth 12')}
+function think(){best=null;if(game.isGameOver())return;const j={fen:game.fen(),turn:game.turn(),v};if(job){queued=j;engine.postMessage('stop')}else run(j)}
+engine.onmessage=({data})=>{
+  const d=String(data),s=d.match(/score (cp|mate) (-?\d+)/);
+  if(s&&job?.fen===game.fen()){const n=+s[2]*(job.turn==='w'?1:-1),mate=s[1]==='mate';
+    $('eval').textContent='Stockfish: '+(mate?'mate in '+Math.abs(n):(n>0?'+':'')+(n/100).toFixed(1));$('fill').style.height=(mate?(n>0?100:0):100/(1+Math.exp(-n/250)))+'%'}
+  if(!d.startsWith('bestmove'))return;const done=job,u=d.split(' ')[1];job=null;
+  if(queued){const j=queued;queued=null;return run(j)}
+  if(done.fen!==game.fen())return;
+  best={from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]};
+  if(mode==='free'&&line.length&&game.turn()!==mine)later(()=>{if(game.fen()===done.fen)apply(best)},700);
 };
-
-function draw(){ board.draw(); }
-const inLine = () => { const h = game.history(); return h.length<line.length && h.every((m,i) => m===line[i]); };
-function step(){
-  version++; hint = null; $('note').textContent = '';
-  const n = game.history().length;
-  if (inLine()){
-    const m = new Chess(game.fen()).move(line[n]);
-    if (!train || game.turn()===train){ hint = m; $('note').textContent = `Move ${n+1} of ${line.length}: play ${m.san} (green).`; }
-    else { const v = version; setTimeout(() => { if (v===version){ game.move(line[n]); step(); } }, 500); }
-  } else if (game.isGameOver()) $('note').textContent = 'Line done. Press Back to replay it.';
-  else if (line.length) $('note').textContent = train ? 'Out of the line. Stockfish plays now.' : n===line.length && game.history().every((m,i) => m===line[i]) ? 'Line complete. Keep playing or press Back.' : 'You left the line. Press Back.';
-  draw(); think();
-}
-function onMove(from, to, p){
-  if (game.turn()!==(train || game.turn())) return;
-  try {
-    const t = new Chess(game.fen()), m = t.move({from, to, promotion:p||'q'});
-    const n = game.history().length;
-    if (inLine() && m.san!==line[n]){ $('note').textContent = 'Not the line. Try the green move.'; return; }
-    game.move(m.san); step();
-  } catch {}
-}
+$('show').onclick=show;$('try').onclick=play;$('free').onclick=keep;
+$('hintb').onclick=()=>{if(game.turn()!==mine)return;const n=game.history().length;hint=mode==='play'&&n<line.length?new Chess(game.fen()).move(line[n]):best;if(hint)note('Play the green squares.');draw()};
 async function explore(moves){
-  const g = new Chess(), play = moves.map(m => uci(g.move(m))).join(',');
-  const r = await fetch('/api/explorer?play=' + play);
-  if (!r.ok) throw new Error(r.status);
-  const d = await r.json();
-  return {...d, total:d.white + d.draws + d.black};
+  const g=new Chess(),q=moves.map(m=>{const r=g.move(m);return r.from+r.to+(r.promotion||'')}).join(',');
+  const r=await fetch('/api/explorer?play='+q);if(!r.ok)throw 0;const d=await r.json();return{...d,total:d.white+d.draws+d.black};
 }
-async function open(name, pgn, about){
-  board.reset();
-  line = sans(pgn); train = null; game.reset(); step();
-  $('title').textContent = name; $('moves').textContent = pgn;
-  $('about').textContent = style(name) + '. ' + (about || ABOUT[name.split(':')[0]] || '');
-  $('stats').textContent = 'Loading master games…';
-  try {
-    const d = await explore(line); if ($('title').textContent!==name) return;
-    const pc = x => d.total ? Math.round(100*x/d.total) + '%' : '0%';
-    $('stats').replaceChildren(el('p', `${d.total} master games. White ${pc(d.white)}, draw ${pc(d.draws)}, Black ${pc(d.black)}`),
-      ...d.topGames.map(x => el('p', `${x.white.name} vs ${x.black.name}, ${x.year}`, 'dim')));
-  } catch { $('stats').textContent = 'Win rates are unavailable right now.'; }
+async function open(name,pgn,about,trap){
+  title=name;line=sans(pgn);mine=trap?(line.length%2?'w':'b'):/Defen[cs]e|Counter/.test(name)?'b':'w';
+  $('title').textContent=name;$('about').textContent=about||ABOUT[name.split(':')[0]]||'';$('stats').textContent='';show();
+  try{const d=await explore(line);if(title!==name||!d.total)return;const pc=x=>Math.round(100*x/d.total)+'%';
+    $('stats').textContent=`${d.total} master games. White ${pc(d.white)}, draw ${pc(d.draws)}, Black ${pc(d.black)}`}catch{}
 }
-const item = (label, name, pgn, about) => { const b = el('button', label); b.onclick = () => open(name, pgn, about); return b; };
-$('traps').append(...TRAPS.map(([n,m,c]) => item(n, n, m, c)));
-$('prev').onclick = () => { train = null; game.undo(); step(); };
-$('next').onclick = () => { const n = game.history().length; if (line[n] && game.history().every((m,i)=>m===line[i])){ train = null; game.move(line[n]); step(); } };
-for (const [id,c] of [['white','w'],['black','b']]) $(id).onclick = () => { train = c; game.reset(); step(); };
-
-$('rank').onclick = async () => {
-  $('rank').disabled = true; const out = [];
-  for (const [n,m] of [['Italian Game','e4 e5 Nf3 Nc6 Bc4'],['Ruy Lopez','e4 e5 Nf3 Nc6 Bb5'],['Sicilian Defense','e4 c5'],['French Defense','e4 e6'],['Caro-Kann Defense','e4 c6'],["Queen's Gambit",'d4 d5 c4'],["King's Gambit",'e4 e5 f4'],['English Opening','c4'],['Catalan Opening','d4 Nf6 c4 e6 g3'],['Scotch Game','e4 e5 Nf3 Nc6 d4'],["King's Indian Defense",'d4 Nf6 c4 g6'],['Scandinavian Defense','e4 d5']]){
-    try {
-      const l = m.split(' '), d = await explore(l), side = l.length%2 ? 'White' : 'Black';
-      out.push({n, side, s:100*((side==='White'?d.white:d.black) + d.draws/2)/d.total, m});
-    } catch {}
-    $('ranking').replaceChildren(...out.sort((a,b)=>b.s-a.s).map((o,i) => item(`${i+1}. ${o.n}: ${o.s.toFixed(1)}% for ${o.side}, ${style(o.n)}`, o.n, o.m)));
-  }
-  if (!out.length) $('ranking').textContent = 'Win rates are unavailable right now.';
-  $('rank').disabled = false;
-};
-
-step();
-try {
-  const files = await Promise.all([...'abcde'].map(f => fetch(`https://raw.githubusercontent.com/lichess-org/chess-openings/master/${f}.tsv`).then(r => { if (!r.ok) throw 0; return r.text(); })));
-  const all = files.flatMap(t => t.trim().split('\n').slice(1).map(l => l.split('\t'))).concat(EXTRA).sort((a,b) => a[1].localeCompare(b[1]));
-  const render = () => {
-    const q = $('q').value.toLowerCase(), families = new Map();
-    for (const o of all) if (o[1].toLowerCase().includes(q)){ const f = o[1].split(':')[0]; (families.get(f) || families.set(f,[]).get(f)).push(o); }
-    const nodes = []; let letter = '';
-    for (const [f,rows] of families){
-      if (f[0]!==letter) nodes.push(el('h4', letter = f[0]));
-      const d = el('details'); d.append(el('summary', `${f} (${rows.length})`));
-      d.ontoggle = () => { if (d.open && d.children.length===1) d.append(...rows.map(([eco,n,p]) => item(`${eco} ${n}`, n, p))); };
-      nodes.push(d);
-    }
-    $('list').replaceChildren(...nodes);
-    $('count').textContent = `${families.size} openings, ${[...families.values()].flat().length} lines`;
+const item=(label,name,pgn,about,trap)=>{const b=el('button',label);b.onclick=()=>open(name,pgn,about,trap);return b};
+$('traps').append(...TRAPS.map(([n,m,c])=>item(n,n,m,c,true)));
+draw();
+try{
+  const files=await Promise.all([...'abcde'].map(f=>fetch(`https://raw.githubusercontent.com/lichess-org/chess-openings/master/${f}.tsv`).then(r=>{if(!r.ok)throw 0;return r.text()})));
+  const all=files.flatMap(t=>t.trim().split('\n').slice(1).map(l=>l.split('\t'))).concat(EXTRA).sort((a,b)=>a[1].localeCompare(b[1]));
+  const render=()=>{
+    const q=$('q').value.toLowerCase(),fam=new Map();
+    for(const o of all)if(o[1].toLowerCase().includes(q)){const f=o[1].split(':')[0];(fam.get(f)||fam.set(f,[]).get(f)).push(o)}
+    $('list').replaceChildren(...[...fam].map(([f,rows])=>{const d=el('details');d.append(el('summary',`${f} (${rows.length})`));d.ontoggle=()=>{if(d.open&&d.children.length===1)d.append(...rows.map(([e,n,p])=>item(`${e} ${n}`,n,p)))};return d}));
+    $('count').textContent=fam.size+' openings';
   };
-  $('q').oninput = render; render();
-} catch { $('count').textContent = 'The opening list failed to load. Refresh to try again.'; }
-</script><script>window.si=window.si||function(){(window.siq=window.siq||[]).push(arguments)};</script>
-<script defer src="/_vercel/speed-insights/script.js"></script>
-</body></html>
+  $('q').oninput=render;render();
+}catch{$('count').textContent='The opening list failed to load. Refresh to try again.'}
+</script></body></html>

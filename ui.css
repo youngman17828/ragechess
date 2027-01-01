@@ -90,3 +90,16 @@ button,input,select,.btn{backdrop-filter:none;border-radius:8px;background:linea
 .duel{--s:calc(min(100dvh - 40px,100vw - 660px) * var(--zoom,.86));grid-template-columns:270px var(--s) 310px!important;height:calc(100dvh - 24px);align-content:center;align-items:center;justify-content:center}
 .duel>*{grid-row:1}.duel>#comms{grid-column:1}.duel>.board{grid-column:2}.duel>.side{grid-column:3}
 @media(max-width:850px){.duel{--s:calc((100vw - 16px) * var(--zoom,1));height:auto}}
+
+dialog.setup{width:min(520px,94vw);max-width:none;text-align:center;padding:22px;border-radius:12px;position:fixed;max-height:96dvh;overflow:auto}
+.setup>*{margin-top:12px}.setup>h3{margin:0;font-size:22px}.setup select{width:100%;font-size:15px}.setup .go,.setup .go:hover{width:100%;padding:14px;font-size:16px}
+.setup .x{position:absolute;right:10px;top:0;padding:4px 10px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#picks{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}#picks button{padding:7px 0;font-size:12px}#levels{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}#levels button{padding:10px 0}
+#sides{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#sides[hidden]{display:none}#sides button{font-size:28px;padding:8px}#sides small{display:block;font-size:12px}
+.setup .on,.setup .go{background:var(--dk,#4b73c4)!important;color:#fff}
+#talk{background:#3a3835;border-radius:12px;padding:10px 14px;margin:0;font-size:15px}
+#resign::before{content:"⚑ "}
+dialog.end{background:#262421;color:#eee;border:1px solid #000;animation:rise .35s cubic-bezier(.2,1.4,.4,1);box-shadow:0 20px 60px #000c}@keyframes rise{from{opacity:0;transform:scale(.7) translateY(30px)}}
+.end .row button:first-child,.end .row button:first-child:hover{background:var(--dk,#4b73c4);border-color:var(--dk,#4b73c4);box-shadow:0 4px 0 #0008}.end .row button:nth-child(2):last-child{grid-column:1/-1}
+.board .sq em{background:#262421!important;border:1px solid #fff3}.board .sq em.lost{color:#ff6b6b}.board .sq em.won{color:#9be15d}
+:root[data-theme=light] .board .sq em{background:#fff!important}

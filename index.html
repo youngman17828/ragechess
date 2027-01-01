@@ -25,7 +25,7 @@ body:has(#game:not([hidden])) :is(#bar){display:none}main:has(#game:not([hidden]
 <div id="bg"></div>
 <div id="home">
  <aside id="left"></aside>
- <section><svg class="man l" viewBox="0 0 60 80" aria-hidden="true"><g fill="#f4faff"><circle cx="30" cy="60" r="18"/><circle cx="30" cy="34" r="12"/><circle cx="30" cy="15" r="9"/></g><path d="M20 23q10 6 20 0v5q-10 6-20 0z" fill="#e5383b"/><path d="M31 16l11 3-11 1z" fill="#ff9500"/><g fill="#222"><circle cx="26" cy="12" r="1.6"/><circle cx="33" cy="12" r="1.6"/><circle cx="30" cy="35" r="1.6"/></g><path d="M19 34L6 25M41 34l13-9" stroke="#8b5a2b" stroke-width="2.5"/></svg><svg class="man r" viewBox="0 0 60 80" aria-hidden="true"><g fill="#f4faff"><circle cx="30" cy="60" r="18"/><circle cx="30" cy="34" r="12"/><circle cx="30" cy="15" r="9"/></g><path d="M20 23q10 6 20 0v5q-10 6-20 0z" fill="#e5383b"/><path d="M31 16l11 3-11 1z" fill="#ff9500"/><g fill="#222"><circle cx="26" cy="12" r="1.6"/><circle cx="33" cy="12" r="1.6"/><circle cx="30" cy="35" r="1.6"/></g><path d="M19 34L6 25M41 34l13-9" stroke="#8b5a2b" stroke-width="2.5"/></svg><div class="seg"><button class="on" id="tq">Quick pairing</button><button id="tl">Lobby</button></div>
+ <section><div class="seg"><button class="on" id="tq">Quick pairing</button><button id="tl">Lobby</button></div>
   <div id="times"></div><div id="lob" hidden><div id="lobby"></div></div>
   <div class="menu"><button id="openCreate">👥 Create lobby</button><button id="openFriend">👤 Challenge a friend</button><button id="openFr">🎲 Fisher Random</button></div>
   <p id="status" class="dim" role="status"></p><p class="dim"><b id="online">0</b> players · <b id="playing">0</b> games in play</p></section>
@@ -54,7 +54,10 @@ body:has(#game:not([hidden])) :is(#bar){display:none}main:has(#game:not([hidden]
 <dialog id="settings"><h3>Settings</h3><label style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">Username<input id="myname" maxlength="16" placeholder="Anonymous"></label><div id="prefs" style="display:grid;gap:8px;margin-top:10px"></div><p><label><input type="checkbox" id="quiet"> Voice-off queue</label></p><p><label><input type="checkbox" id="premove"> Premoves</label></p><p><label><input type="checkbox" id="autoq"> Always promote to a queen</label></p><p class="dim">Right-click cancels a move. Right-click marks a square, right-drag draws an arrow.</p><form method="dialog" class="row"><button>Done</button></form></dialog>
 <dialog id="micask"><h3>Allow your microphone?</h3><p class="dim">So your opponent can hear you. It stays off until you press Turn mic on in a game.</p><div class="row"><button class="go" id="micyes">Allow mic</button><button id="micno">Not now</button></div></dialog>
 <dialog id="rep"><h3>Report player</h3><div class="row"><select id="why"><option>Harassment or hate speech</option><option>Sexual content</option><option>Seems under 18</option><option>Cheating</option></select><button class="go" id="sendrep">Send</button></div></dialog>
-<dialog id="picker"><h3 id="ptitle"></h3><div id="picks"></div><div class="three"><input id="min" type="number" min="1" max="180" value="10" aria-label="Minutes"><input id="inc" type="number" min="0" max="60" value="0" aria-label="Increment"><button id="usecustom">Custom time</button></div><div class="three"><label class="btn" style="grid-column:span 2"><input type="checkbox" id="v960"> Fisher Random</label><form method="dialog"><button style="width:100%">Cancel</button></form></div><button id="create" hidden></button><button id="friend" hidden></button><button id="go960" hidden></button></dialog>
+<dialog id="picker" class="setup"><h3 id="ptitle"></h3><select id="variant" aria-label="Game type"><option value="">♛ Standard</option><option value="1">🎲 Fisher Random (960)</option></select>
+<p>Minutes per side <b id="mo">10</b> + <b id="io">0</b> seconds</p><div class="pair"><input id="min" type="range" min="1" max="60" value="10" aria-label="Minutes"><input id="inc" type="range" min="0" max="30" value="0" aria-label="Increment"></div><div id="picks"></div>
+<div id="sides"><button data-s="w">♔<small>White</small></button><button data-s="r" class="on">⚄<small>Random side</small></button><button data-s="b">♚<small>Black</small></button></div>
+<button id="usecustom" class="go"></button><form method="dialog"><button class="x">✕</button></form><input type="checkbox" id="v960" hidden><button id="create" hidden></button><button id="friend" hidden></button><button id="go960" hidden></button></dialog>
 <dialog id="tos"><h3>Before you play</h3><p class="dim row">You must be 18 or older. No harassment, hate speech, threats or sexual content. Don’t share personal information. Others may hear and record you, and live games are visible to visitors. Use Mute at any time.</p><label class="row"><span><input type="checkbox" id="ok"> I am 18 or older and accept these terms</span></label><div class="row"><button class="go" id="enter" disabled>Play as guest</button></div></dialog>
 <audio id="audio" autoplay></audio>
 <script type="module">
@@ -85,11 +88,11 @@ $('premove').checked = store.get('premove')!=='off'; $('premove').onchange = () 
 
 function seek(tc, open=false){
   if (G) return;
-  me.seek = tc; me.open = open; me.quiet = $('quiet').checked; me.v = $('v960').checked; me.cc = cc; update();
+  me.seek = tc; me.open = open; me.quiet = $('quiet').checked; me.v = $('v960').checked; me.side = side; me.cc = cc; update();
   $('status').textContent = `Waiting for an opponent (${tc})`;
 }
 for (const [tc,label] of [['1+0','Bullet'],['2+1','Bullet'],['3+0','Blitz'],['3+2','Blitz'],['5+0','Blitz'],['5+2','Blitz'],['5+3','Blitz'],['10+0','Rapid'],['10+5','Rapid'],['15+10','Rapid'],['30+0','Classical'],['30+20','Classical']]){
-  const b = el('button', tc); b.onclick = () => { $('v960').checked = false; seek(tc); }; b.append(el('small', label)); $('times').append(b); const c = el('button', tc); c.onclick = () => { [$('min').value, $('inc').value] = tc.split('+'); $('picker').close(); $(mode).click(); }; $('picks').append(c);
+  const b = el('button', tc); b.onclick = () => { $('v960').checked = false; seek(tc); }; b.append(el('small', label)); $('times').append(b); const c = el('button', tc); c.onclick = () => { [$('min').value, $('inc').value] = tc.split('+'); sliders(); }; $('picks').append(c);
 }
 const custom = () => `${Math.min(180,Math.max(1,+$('min').value|0))}+${Math.min(60,Math.max(0,+$('inc').value|0))}`;
 $('create').onclick = () => seek(custom(), true);
@@ -97,6 +100,7 @@ $('friend').onclick = () => { seek('friend:' + custom()); const url = location.o
 
 function challenge(other, tc){
   const d = {gid: id + other.id + rnd(), w:{id, name, uid, cc}, b:{id:other.id, name:other.name, uid:other.uid, cc:other.cc}, tc, quiet:me.quiet, fen:other.v ? fen960() : null};
+  if (other.seek?.startsWith('friend:') && (other.side==='w' || (other.side==='r' && Math.random()<.5))) [d.w, d.b] = [d.b, d.w];
   lobby.send({type:'broadcast', event:'start', payload:d}); start(d);
 }
 
@@ -280,7 +284,7 @@ function end(why){
   if (!G || G.over) return;
   G.t[G.chess.turn()] = clock(G.chess.turn()); G.over = true; delete sessionStorage.live; if (G.chess.history().length) saveGame(G.chess.pgn(), 'Online, ' + why); clearTimeout(G.gone); $('draw').hidden = true; $('rematch').hidden = false;
   me.game = null; update(); say(why);
-  if (!G.chess.isCheckmate()) sound('end');
+  if (!G.chess.isCheckmate()) sound('mate');
   $('resign').textContent = 'Back to lobby';
   const w = why==='Checkmate' ? (G.chess.turn()==='w'?'b':'w') : why.startsWith('White') ? 'b' : why.startsWith('Black') ? 'w' : why==='Opponent left' ? G.color : null;
   setTimeout(() => endCard(!w ? (why.startsWith('Draw') ? 'Draw' : 'Game over') : w===G.color ? 'You won!' : 'You lost', why, [['Rematch', () => $('rematch').click()], ['New game', () => $('resign').click()]]), 150);
@@ -304,10 +308,17 @@ $('sendrep').onclick = async () => { $('rep').close(); const {error} = await db.
 for (const b of $('quick').children) b.onclick = () => { send('chat', {text:b.textContent}); say('You: ' + b.textContent); };
 $('autoq').checked = store.get('autoq')==='on'; $('autoq').onchange = () => store.set('autoq', $('autoq').checked?'on':'off');
 let mode;
-for (const [b,m,t] of [['openCreate','create','Create a lobby'],['openFriend','friend','Challenge a friend']]) $(b).onclick = () => { mode = m; $('v960').checked = false; $('ptitle').textContent = t; $('picker').showModal(); };
+let side = 'r';
+function sliders(){ $('mo').textContent = $('min').value; $('io').textContent = $('inc').value; for (const b of $('picks').children) b.classList.toggle('on', b.textContent === $('min').value + '+' + $('inc').value); }
+$('min').oninput = $('inc').oninput = sliders;
+for (const b of $('sides').children) b.onclick = () => { side = b.dataset.s; for (const x of $('sides').children) x.classList.toggle('on', x===b); };
+$('variant').onchange = () => $('v960').checked = !!$('variant').value;
+function setup(m, t, action, fr){ mode = m; $('ptitle').textContent = t; $('usecustom').textContent = action; $('sides').hidden = m!=='friend'; $('variant').value = fr ? '1' : ''; $('v960').checked = !!fr; sliders(); $('picker').showModal(); }
+$('openCreate').onclick = () => setup('create', 'Create lobby game', 'Create lobby game');
+$('openFriend').onclick = () => setup('friend', 'Challenge a friend', 'Challenge a friend');
 const go = () => { $('picker').close(); $(mode).click(); };
 $('usecustom').onclick = go;
-$('openFr').onclick = () => { mode = 'go960'; $('v960').checked = true; $('ptitle').textContent = 'Fisher Random: pick a time'; $('picker').showModal(); };
+$('openFr').onclick = () => setup('go960', 'Fisher Random', 'Find opponent', true);
 $('go960').onclick = () => seek(custom());
 for (const [b, lobbyTab] of [['tq', false], ['tl', true]]) $(b).onclick = () => { $('times').hidden = lobbyTab; $('lob').hidden = !lobbyTab; $('tq').classList.toggle('on', !lobbyTab); $('tl').classList.toggle('on', lobbyTab); };
 $('chatbtn').onclick = () => { $('comms').classList.toggle('min'); $('chatbtn').classList.remove('new'); };
@@ -325,7 +336,7 @@ function enter(){
   $('tos').close(); askMic();
   lobby = db.channel('lobby', {config:{presence:{key:id}}})
     .on('presence', {event:'sync'}, sync)
-    .on('broadcast', {event:'start'}, ({payload:d}) => { if (d.b.id===id && me.seek) start(d); })
+    .on('broadcast', {event:'start'}, ({payload:d}) => { if ((d.b.id===id || d.w.id===id) && me.seek) start(d); })
     .subscribe(s => { if (s!=='SUBSCRIBED') return; update(); if (sessionStorage.live && !G){ const v = JSON.parse(sessionStorage.live); start(v.d, v); } });
 }
 $('enter').onclick = () => { if ($('ok').checked){ store.set('tos','1'); enter(); } };

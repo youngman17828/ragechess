@@ -65,7 +65,7 @@ export function Board(box,o){
     const g=o.get();
     if(pre.length&&mine()){const m=pre.shift();if(o.active()&&g.moves({square:m.from,verbose:true}).some(x=>x.to===m.to))setTimeout(()=>o.onMove(m.from,m.to),60);else pre=[]}
     if(!drag)document.querySelectorAll('.ghost').forEach(e=>e.remove());
-    const h=o.hint?.(),m={...marks};if(h){m[h.from]=m[h.to]='hint'}
+    const h=o.hint?.(),m={...marks},op=o.opp?.();if(op)m[op.from]=m[op.to]='opp';if(h){m[h.from]=m[h.to]='hint'}
     paint(box,g,{flip:o.flip?.(),marks:m,last:g.history({verbose:true}).at(-1),sel,pre,arrows,dots:sel&&mine()?g.moves({square:sel,verbose:true}).map(v=>v.to):[]});
     effects(g);
     if(ghost?.isConnected)box.children[cell(drag)]?.classList.add('lift');
@@ -87,7 +87,7 @@ export function Board(box,o){
       const lost=img.alt[0]===g.turn();
       if(lost){img.classList.add('fallen'); if(!fresh)img.style.animation='none';}
       if(lost)img.parentNode.classList.add('mated');
-      img.parentNode.insertAdjacentHTML('beforeend',`<em class="${lost?'lost':'won'}">${lost?'Checkmate':'👑 Winner'}</em>`);
+      img.parentNode.insertAdjacentHTML('beforeend',`<em class="${lost?'lost':'won'}">${lost?'Checkmate':'♛ Winner'}</em>`);
     }
     if(fresh)o.onMate?.(g.turn()==='w'?'b':'w');
   }
