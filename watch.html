@@ -9,6 +9,7 @@
 import {Chess} from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 import {SUPABASE_URL,SUPABASE_KEY} from './config.js';
+import {newGame} from './variant960.js';
 import {paint,store,sound} from './board.js';
 const $=id=>document.getElementById(id), gid=new URLSearchParams(location.search).get('g');
 const name='Watcher-'+Math.random().toString(36).slice(2,6);
@@ -16,7 +17,7 @@ let game=new Chess(), t=null, at=Date.now(), over=false;
 const say=s=>{const p=document.createElement('p');p.textContent=s;$('log').append(p);$('log').scrollTop=1e9};
 const fmt=s=>Math.floor(Math.max(s,0)/60)+':'+String(Math.floor(Math.max(s,0)%60)).padStart(2,'0');
 const draw=()=>paint($('board'),game,{last:game.history({verbose:true}).at(-1)});
-const load=p=>{const c=new Chess();c.loadPgn(p.pgn);if(c.history().length<game.history().length)return;game=c;t=p.t;at=p.at;$('status').textContent='Live';draw()};
+const load=p=>{const c=newGame(p.fen);c.loadPgn(p.pgn);if(c.history().length<game.history().length)return;game=c;t=p.t;at=p.at;$('status').textContent='Live';draw()};
 const who=p=>p.who==='w'?'White':'Black';
 const ch=createClient(SUPABASE_URL,SUPABASE_KEY).channel('game:'+gid)
  .on('broadcast',{event:'state'},({payload})=>load(payload))

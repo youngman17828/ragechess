@@ -18,13 +18,13 @@ function checkSound(){
 }
 export function sound(kind){
   if(store.get('sound')==='off')return;
-  if(kind==='check')return checkSound();
+  
   const src=S[{castle:'move',check:'move',end:'move'}[kind]||kind]; if(src)new Audio(src).play().catch(()=>{});
 }
-const SIZES={Big:1,Medium:.85,Small:.7};
-const resize=k=>{root.style.setProperty('--zoom',SIZES[k]||1);zb.textContent='Board: '+(SIZES[k]?k:'Big')};
+const SIZES={Normal:1,Big:1.15,Small:.82};
+const resize=k=>{root.style.setProperty('--zoom',SIZES[k]||1);zb.textContent='Board: '+(SIZES[k]?k:'Normal')};
 const zb=Object.assign(document.createElement('button'),{id:'zoom'});
-zb.onclick=()=>{const keys=Object.keys(SIZES),k=keys[(keys.indexOf(store.get('size')||'Big')+1)%3];store.set('size',k);resize(k);const s=document.getElementById('sizepick');if(s)s.value=k};
+zb.onclick=()=>{const keys=Object.keys(SIZES),k=keys[(keys.indexOf(store.get('size')||'Normal')+1)%3];store.set('size',k);resize(k);const s=document.getElementById('sizepick');if(s)s.value=k};
 resize(store.get('size'));document.body.append(zb);
 const prefs=document.getElementById('prefs');
 if(prefs){
@@ -36,11 +36,12 @@ if(prefs){
 }
 const SKINS_={};
 const F='abcdefgh';
+function virt(chess,list){const m={};for(const p of chess.board().flat())if(p)m[p.square]=p;for(const{from,to}of list)if(m[from]){const a=m[from],t=m[to];delete m[from];if(t&&t.color===a.color){const k=to>from,r=from[1];delete m[to];m[(k?'g':'c')+r]=a;m[(k?'f':'d')+r]=t}else m[to]=a}return m}
 export function paint(box,chess,{flip=false,marks={},last,sel,dots=[],pre,arrows=[]}={}){
   let h='';
   for(let i=0;i<64;i++){
-    const k=flip?63-i:i,x=k%8,y=k>>3,s=F[x]+(8-y),at0=chess.board()[y][x];let p=at0,cls='';if(pre){if(s===pre.from)p=null;if(s===pre.to){p=chess.get(pre.from)||p;cls='pm'}}
-    const c=['sq',(x+y)%2?'d':'',last&&(last.from===s||last.to===s)?'last':'',sel===s?'sel':'',marks[s]||'',p&&p.type==='k'&&p.color===chess.turn()&&chess.inCheck()?'check':'',pre&&(pre.from===s||pre.to===s)?'pre':'',dots.includes(s)?(p?'eat':'dot'):''].join(' ');
+    const k=flip?63-i:i,x=k%8,y=k>>3,s=F[x]+(8-y),at0=chess.board()[y][x];const v=pre?.length?virt(chess,pre):null;let p=v?v[s]||null:at0,cls=v&&pre.some(m=>m.to===s)?'pm':'';
+    const c=['sq',(x+y)%2?'d':'',last&&(last.from===s||last.to===s)?'last':'',sel===s?'sel':'',marks[s]||'',p&&p.type==='k'&&p.color===chess.turn()&&chess.inCheck()?'check':'',pre?.some(m=>m.from===s||m.to===s)?'pre':'',dots.includes(s)?(p?'eat':'dot'):''].join(' ');
     h+=`<div class="${c}">${p?`<img src="${P[p.color+p.type]}" alt="${p.color+p.type}" class="${cls}" draggable="false">`:''}${i%8===0?`<i>${s[1]}</i>`:''}${i>55?`<u>${s[0]}</u>`:''}</div>`;
   }
   const at=s=>{let x=F.indexOf(s[0]),y=8-s[1];if(flip){x=7-x;y=7-y}return[x+.5,y+.5]};
@@ -55,14 +56,15 @@ export function paint(box,chess,{flip=false,marks={},last,sel,dots=[],pre,arrows
   box.innerHTML=h;
 }
 export function Board(box,o){
-  let anim=0,seen=0,fell='',sel=null,pre=null,drag=null,ghost=null,right=null,marks={},arrows=[];
+  let anim=0,seen=0,fell='',sel=null,pre=[],drag=null,ghost=null,right=null,marks={},arrows=[];
   const side=()=>o.side?.()||o.get().turn();
   const mine=()=>o.get().turn()===side();
   const canPre=()=>o.premove&&store.get('premove')!=='off';
   const sq=e=>{const r=box.getBoundingClientRect();let x=Math.floor((e.clientX-r.left)/r.width*8),y=Math.floor((e.clientY-r.top)/r.height*8);if(x<0||y<0||x>7||y>7)return null;if(o.flip?.()){x=7-x;y=7-y}return F[x]+(8-y)};
   function draw(){
     const g=o.get();
-    if(pre&&mine()){const m=pre;pre=null;if(o.active())return setTimeout(()=>o.onMove(m.from,m.to),50),draw()}
+    if(pre.length&&mine()){const m=pre.shift();if(o.active()&&g.moves({square:m.from,verbose:true}).some(x=>x.to===m.to))setTimeout(()=>o.onMove(m.from,m.to),60);else pre=[]}
+    if(!drag)document.querySelectorAll('.ghost').forEach(e=>e.remove());
     const h=o.hint?.(),m={...marks};if(h){m[h.from]=m[h.to]='hint'}
     paint(box,g,{flip:o.flip?.(),marks:m,last:g.history({verbose:true}).at(-1),sel,pre,arrows,dots:sel&&mine()?g.moves({square:sel,verbose:true}).map(v=>v.to):[]});
     effects(g);
@@ -84,12 +86,13 @@ export function Board(box,o){
     for(const img of box.querySelectorAll('img[alt$=k]')){
       const lost=img.alt[0]===g.turn();
       if(lost){img.classList.add('fallen'); if(!fresh)img.style.animation='none';}
-      img.parentNode.insertAdjacentHTML('beforeend',`<em class="${lost?'lost':'won'}">${lost?'#':'♛'}</em>`);
+      if(lost)img.parentNode.classList.add('mated');
+      img.parentNode.insertAdjacentHTML('beforeend',`<em class="${lost?'lost':'won'}">${lost?'Checkmate':'👑 Winner'}</em>`);
     }
     if(fresh)o.onMate?.(g.turn()==='w'?'b':'w');
   }
   const cell=s=>{const i=(8-s[1])*8+F.indexOf(s[0]);return o.flip?.()?63-i:i};
-  const stop=()=>{ghost?.remove();ghost=drag=null};
+  const stop=()=>{ghost?.remove();document.querySelectorAll('.ghost').forEach(x=>x.remove());ghost=drag=null};
   // glide the held piece back to its square
   const back=(from)=>{const g=ghost,r=box.children[cell(from)].getBoundingClientRect();ghost=drag=null;if(!g)return draw();
     g.style.transition='all .18s ease-out';g.style.left=r.x+r.width/2+'px';g.style.top=r.y+r.height/2+'px';setTimeout(()=>{g.remove();draw()},180)};
@@ -101,13 +104,15 @@ export function Board(box,o){
     d.onclick=e=>{const b=e.target.closest('button');if(b?.value==='x')d.close();else if(b){d.close();o.onMove(from,to,b.value);draw()}};
     d.onclose=()=>{d.remove();draw()};document.body.append(d);d.showModal();
   }
-  const tryMove=to=>{const from=sel;sel=null;if(mine()){const g=o.get(),pawn=g.get(from)?.type==='p'&&/[18]/.test(to[1]);if(pawn&&store.get('autoq')!=='on'&&g.moves({square:from,verbose:true}).some(m=>m.to===to))return promote(from,to);o.onMove(from,to)}else if(canPre())pre={from,to};draw()};
+  const tryMove=to=>{const from=sel;sel=null;if(mine()){const g=o.get(),pawn=g.get(from)?.type==='p'&&/[18]/.test(to[1]);if(pawn&&store.get('autoq')!=='on'&&g.moves({square:from,verbose:true}).some(m=>m.to===to))return promote(from,to);o.onMove(from,to)}else if(canPre())pre.push({from,to});draw()};
   box.oncontextmenu=e=>e.preventDefault();
   const press=e=>{
+    ghost=null;document.querySelectorAll('.ghost').forEach(x=>x.remove());
     const s=sq(e);if(!s)return;
-    if(e.button===2){if(drag||sel||pre){sel=pre=null;drag?back(drag):draw()}else right=s;return}
+    if(e.button===2){if(drag||sel||pre.length){sel=null;pre=[];drag?back(drag):draw()}else right=s;return}
     marks={};arrows=[];
-    const p=o.get().get(s);
+    const p=virt(o.get(),pre)[s];
+    if(sel&&sel!==s&&mine()&&o.active()&&o.get().moves({square:sel,verbose:true}).some(m=>m.to===s))return tryMove(s);
     if(o.active()&&p&&p.color===side()&&(mine()||canPre())){
       sel=s;drag=s;draw();
       const r=box.getBoundingClientRect().width/8;
@@ -130,7 +135,7 @@ export function Board(box,o){
   };
   addEventListener('pointerup',e=>{if(e.button===0)release(e)});
   addEventListener('mouseup',e=>{if(e.button===2)release(e)});
-  return {draw,reset(){sel=pre=null;marks={};arrows=[];stop()}};
+  return {draw,reset(){sel=null;pre=[];marks={};arrows=[];stop()}};
 }
 export function endCard(title,why,actions){
   document.querySelector('.end')?.remove();

@@ -1,49 +1,46 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rage Chess</title><meta property="og:title" content="Rage Chess"><meta property="og:description" content="Play chess and talk back. No account needed."><meta property="og:type" content="website"><meta property="og:url" content="https://ragechess.vercel.app/"><meta property="og:image" content="https://ragechess.vercel.app/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0a6fe0">
 <link rel="stylesheet" href="ui.css"><style>
-nav{display:flex;gap:4px;width:max-content;max-width:100%;margin:0 auto;padding:6px;flex-wrap:wrap;justify-content:center;background:var(--card);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(22px)}
-nav a,nav button{background:none;border:0;box-shadow:none;backdrop-filter:none;padding:8px 14px;border-radius:12px;font:600 13px Poppins,sans-serif}nav a:hover,nav button:hover{background:#ffffff1a}
-#top{text-align:center;color:var(--dim);font-size:12px;margin-top:8px}main{max-width:720px;margin:0 auto}
-body:has(#game:not([hidden])) main{max-width:none}
-.banner{text-align:center;margin:28px 0}.snow{width:60px;height:80px;display:inline-block;vertical-align:middle;animation:sway 2.4s ease-in-out infinite alternate}@keyframes sway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}.banner .word{display:inline-block;vertical-align:middle;margin-left:12px}.word{font:700 clamp(36px,7vw,64px)/1.2 Poppins,sans-serif;background:linear-gradient(#e8fbff 15%,#5cc8ff 45%,#0a6fe0 70%,#48b4ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #06235c)}
-.cats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.glass{position:relative;background:linear-gradient(145deg,#ffffff14,#ffffff05);border:1px solid var(--line);border-radius:18px;padding:18px;backdrop-filter:blur(28px) saturate(170%);box-shadow:inset 0 1px 0 #ffffff1f,0 18px 40px #0006;transition:.2s}.glass:hover{border-color:#ffffff40;transform:translateY(-3px)}
-.glass h3{font-size:16px}.glass small{color:var(--dim)}.glass svg{position:absolute;right:16px;top:14px;width:54px;height:54px;fill:none;stroke:var(--text);stroke-width:1.4;stroke-linejoin:round;filter:drop-shadow(0 8px 6px #0009)}
-.chips{display:flex;gap:6px;margin-top:26px}.chips button{flex:1;padding:8px 2px}
-.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.cards a{padding:10px}.cards b{display:block;padding:8px 4px 0}
-#lobby button{width:100%;margin-top:8px}#log{height:220px;overflow:auto;background:var(--card);padding:10px;border-radius:14px;margin-top:12px}
-#watch{display:flex;gap:14px}#watch aside{width:200px}
-@media(max-width:620px){.cats,.cards{grid-template-columns:1fr}}#prefs label{display:flex;justify-content:space-between;align-items:center}
-#top{position:fixed;right:18px;top:16px;margin:0;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-weight:600;z-index:6}@media(max-width:800px){#top{position:static}}
-body:has(#game:not([hidden])) :is(nav,#top,.brand){display:none}
-nav{position:fixed;inset:0 auto 0 0;width:190px;margin:0;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;border-radius:0 22px 22px 0;padding:14px 10px;gap:6px;z-index:5}
-nav a,nav button{display:flex;align-items:center;gap:12px;text-align:left}nav i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-style:normal;font-size:18px;box-shadow:inset 0 -3px 0 #0004}
-nav .snow{width:52px;height:68px;margin:0}body{padding-left:200px}#home{min-height:calc(100dvh - 90px);display:flex;flex-direction:column;justify-content:center;gap:12px}
-body::before{inset:0;filter:none;background:radial-gradient(60% 50% at 20% 0,#1d4ed866,transparent),radial-gradient(50% 50% at 100% 30%,#7c3aed44,transparent),radial-gradient(60% 50% at 50% 110%,#0d948855,transparent),repeating-conic-gradient(#ffffff05 0 25%,transparent 0 50%) 0 0/120px 120px}
-body:has(#game:not([hidden])){padding-left:12px}
-@media(max-width:700px){nav{width:58px;padding:8px 4px}nav span,nav .snow{display:none}body{padding-left:66px}}
+#bar{display:flex;gap:4px;align-items:center;padding:0 0 14px}.brandlink{font-size:30px;margin-right:12px}#bar>a,#bar button{background:none;border:0;box-shadow:none;padding:8px 12px;font:600 14px Poppins}
+.drop{position:relative}.drop>div{display:none;position:absolute;background:#262421;border-radius:8px;padding:6px;width:220px;z-index:9;box-shadow:0 8px 24px #000a}.drop:hover>div,.drop:focus-within>div{display:block}.drop a{display:block;padding:10px}
+#home{position:relative;display:grid;grid-template-columns:minmax(0,600px) 270px;gap:18px;justify-content:center;margin-top:4vh}.snowbg{position:absolute;height:100%;max-width:100%;left:50%;transform:translateX(-70%);color:#fff;opacity:.05;pointer-events:none}
+.seg{display:flex;background:#21201e;border-radius:99px;padding:3px;width:max-content;margin:0 auto 10px}.seg button{border:0;background:none;box-shadow:none;border-radius:99px}.seg .on{background:#3a3835}
+#times{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;position:relative}#times button{height:clamp(80px,15vh,128px);font:400 34px 'Open Sans'}#times small{display:block;font-size:16px;color:var(--dim)}
+.menu{display:flex;flex-direction:column;gap:9px;justify-content:center}.menu button,.menu .btn{padding:15px;text-align:left;font-size:14px}
+#lobby button{width:100%;margin-bottom:6px}#watch{display:flex;gap:12px}#watch aside{width:180px}#prefs label{display:flex;justify-content:space-between;align-items:center}
+#picks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+body:has(#game:not([hidden])) :is(#bar){display:none}main:has(#game:not([hidden])){max-width:none}
+#comms{display:flex;flex-direction:column;gap:8px;min-height:0;height:var(--s);align-self:center}.tools{display:flex;gap:6px;background:#111;padding:6px;border-radius:12px;width:max-content}
+#comms .pane{flex:1;background:#201f1c;border-radius:8px;padding:8px}#log{flex:1;overflow:auto}#log p{margin:2px 0}#comms.min .pane{display:none}#chatbtn.new::after{content:"•";color:#ef4444}
+#msg{width:100%}
+@media(min-width:851px){.duel{--s:calc(min(100dvh - 130px,100vw - 680px) * var(--zoom,1));grid-template-columns:260px var(--s) 310px}}
+@media(max-width:850px){#home{grid-template-columns:1fr}#times button{font-size:24px}#comms{order:5;height:260px}}
 </style></head><body>
-<nav><a href="/" aria-label="Home"><svg class="snow" viewBox="0 0 60 80" aria-label="Snowman"><g fill="#f4faff" stroke="#7fb8e8" stroke-width="1.5"><circle cx="30" cy="60" r="18"/><circle cx="30" cy="34" r="12"/><circle cx="30" cy="15" r="9"/></g><path d="M20 23q10 6 20 0v5q-10 6-20 0zM36 27l4 14-6 1-2-14z" fill="#ff453a"/><path d="M31 16l11 3-11 1z" fill="#ff9500"/><g fill="#222"><circle cx="26" cy="12" r="1.6"/><circle cx="33" cy="12" r="1.6"/><circle cx="30" cy="34" r="1.6"/><circle cx="30" cy="40" r="1.6"/></g><path d="M19 34L6 25M41 34l13-9" stroke="#8b5a2b" stroke-width="2.5"/></svg></a><a href="/"><i style="background:#81b64c">♞</i><span>Play</span></a><a href="computer.html"><i style="background:#f59e0b">🤖</i><span>Bots</span></a><a href="openings.html"><i style="background:#3b82f6">📖</i><span>Openings</span></a><a href="puzzles.html"><i style="background:#a855f7">🧩</i><span>Puzzles</span></a><button id="share"><i style="background:#14b8a6">🔗</i><span>Share</span></button><button id="aboutBtn"><i style="background:#ec4899">💬</i><span>About</span></button><button id="setBtn"><i style="background:#64748b">⚙️</i><span>Settings</span></button></nav>
-<div id="top"><span id="online">0</span> players, <span id="playing">0</span> games in play</div>
+<nav id="bar"><a href="/" class="brandlink">♞</a><div class="drop"><button>Training ▾</button><div><a href="https://lichess.org/training" target="_blank" rel="noopener">Puzzles (Lichess) ↗</a><a href="openings.html">Openings and traps</a></div></div><a href="computer.html">🐟 Stockfish</a><button id="setBtn">⚙ Settings</button></nav>
 <main>
 <div id="home">
- <div class="cats"><div class="glass"><svg viewBox="0 0 54 54"><path d="M14 40l6-22c3-10 9-12 14-10s7 9 2 18l-10 20zM16 33l13 6"/></svg><h3>Bullet</h3><small>quick and messy</small><div class="chips" id="tBullet"></div></div><div class="glass"><svg viewBox="0 0 54 54"><path d="M30 4L12 30h13l-4 20 21-30H29z"/></svg><h3>Blitz</h3><small>fast thinking</small><div class="chips" id="tBlitz"></div></div><div class="glass"><svg viewBox="0 0 54 54"><circle cx="27" cy="31" r="18"/><path d="M27 31V19M21 6h12M27 6v7"/></svg><h3>Rapid</h3><small>time to trash talk</small><div class="chips" id="tRapid"></div></div><div class="glass"><svg viewBox="0 0 54 54"><path d="M14 6h26M14 48h26M18 6c0 14 18 14 18 0M18 48c0-14 18-14 18 0M27 17v20"/></svg><h3>Classical</h3><small>the long game</small><div class="chips" id="tClassical"></div></div></div>
- <p id="status" class="dim" role="status"></p><div id="lobby"></div>
- <div class="row" style="justify-content:center"><button class="go" id="openCreate">Create lobby</button><button id="openFriend">Challenge a friend</button></div>
- <div id="watch"><aside id="left"></aside><aside id="right"></aside></div>
+ <svg class="snowbg" viewBox="0 0 60 80" aria-hidden="true"><g fill="currentColor"><circle cx="30" cy="60" r="18"/><circle cx="30" cy="34" r="12"/><circle cx="30" cy="15" r="9"/></g></svg>
+ <section><div class="seg"><button class="on" id="tq">Quick pairing</button><button id="tl">Lobby</button></div>
+  <div id="times"></div>
+  <div id="lob" hidden><div id="lobby"></div><p class="dim">Live games</p><div id="watch"><aside id="left"></aside><aside id="right"></aside></div></div>
+  <p id="status" class="dim" role="status"></p></section>
+ <section class="menu"><button id="openCreate">👥 Create lobby game</button><label class="btn"><input type="checkbox" id="v960"> Fisher Random (960)</label><button id="openFriend">👤 Challenge a friend</button><a class="btn" href="computer.html">🐟 Play against Stockfish</a>
+  <p class="dim"><b id="online">0</b> players<br><b id="playing">0</b> games in play</p></section>
 </div>
 <div id="game" class="duel" hidden>
+ <div id="comms"><div class="tools"><button class="ic off" id="mic" title="Microphone"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/><path class="slash" d="M4 4l16 16"/></svg></button><button class="ic" id="mute" title="Deafen"><svg viewBox="0 0 24 24"><path d="M4 16v-4a8 8 0 0116 0v4"/><rect x="3" y="14" width="4" height="6" rx="2"/><rect x="17" y="14" width="4" height="6" rx="2"/><path class="slash" d="M4 4l16 16"/></svg></button><button class="ic" id="chatbtn" title="Open or close chat">💬</button></div>
+  <div class="pane" id="pc"><div id="log" aria-live="polite"></div>
+   <div class="row" id="quick"><button>gg</button><button>nice</button><button>hurry ⏰</button><button>😂</button><button>😡</button></div>
+   <form id="chat"><input id="msg" maxlength="200" placeholder="Please be nice in the chat" autocomplete="off"></form></div></div>
  <div class="board" id="board"></div>
  <div class="side">
   <div class="pr top"><b class="clock" id="oc"></b><div class="who"><span id="opp"></span><div class="cap" id="ocap"></div></div></div>
-  <div class="box"><div id="first" hidden></div><div class="nav"><button data-go="0">⏮</button><button data-go="-1">◀</button><button data-go="play">▶</button><button data-go="+1">▸</button><button data-go="end">⏭</button></div>
-  <div class="tabs" id="tabs"><button class="on" data-p="pm">Moves</button><button data-p="pc">Chat</button><button data-p="pi">Info</button></div>
-  <div class="pane" id="pm"><div class="mv" id="mv"></div><p class="dim" id="note" style="margin-top:auto;text-align:center"></p></div>
-  <div class="pane" id="pc" hidden><div id="log" aria-live="polite" style="flex:1;height:auto;min-height:0;margin:0"></div>
-   <div class="row" id="quick"><button>gg</button><button>nice</button><button>hurry ⏰</button><button>😂</button><button>😡</button></div>
-   <form class="row" id="chat"><input id="msg" maxlength="200" placeholder="Say something" autocomplete="off"></form></div>
-  <div class="pane" id="pi" hidden><button id="watchlink">Copy watch link</button><button id="report">Report</button><button id="block">Block</button></div>
-  <div class="acts"><button class="ic off" id="mic" title="Microphone"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/><path class="slash" d="M4 4l16 16"/></svg></button><button class="ic" id="mute" title="Mute opponent"><svg viewBox="0 0 24 24"><path d="M4 16v-4a8 8 0 0116 0v4"/><rect x="3" y="14" width="4" height="6" rx="2"/><rect x="17" y="14" width="4" height="6" rx="2"/><path class="slash" d="M4 4l16 16"/></svg></button><button id="draw">Offer draw</button><button id="resign">Resign</button><button id="rematch" hidden>Rematch</button></div></div>
+  <div class="box"><div id="first" hidden></div>
+   <div class="nav"><button data-go="0">⏮</button><button data-go="-1">◀</button><button data-go="play">▶</button><button data-go="+1">▸</button><button data-go="end">⏭</button></div>
+   <div class="tabs" id="tabs"><button class="on" data-p="pm">Moves</button><button data-p="pi">Info</button></div>
+   <div class="pane" id="pm"><div class="mv" id="mv"></div><p class="dim" id="note" style="margin-top:auto;text-align:center"></p></div>
+   <div class="pane" id="pi" hidden><button id="watchlink">Copy watch link</button><button id="report">Report</button><button id="block">Block</button></div>
+   <div class="acts"><button id="draw">Offer draw</button><button id="resign">Resign</button><button id="rematch" hidden>Rematch</button></div></div>
   <div class="pr bot"><div class="who"><span id="me"></span><div class="cap" id="mcap"></div></div><b class="clock" id="mc"></b></div>
  </div>
 </div>
@@ -53,11 +50,12 @@ body:has(#game:not([hidden])){padding-left:12px}
 <dialog id="settings"><h3>Settings</h3><label style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">Username<input id="myname" maxlength="16" placeholder="Anonymous"></label><div id="prefs" style="display:grid;gap:8px;margin-top:10px"></div><p><label><input type="checkbox" id="quiet"> Voice-off queue</label></p><p><label><input type="checkbox" id="premove"> Premoves</label></p><p><label><input type="checkbox" id="autoq"> Always promote to a queen</label></p><p class="dim">Right-click cancels a move. Right-click marks a square, right-drag draws an arrow.</p><form method="dialog" class="row"><button>Done</button></form></dialog>
 <dialog id="micask"><h3>Allow your microphone?</h3><p class="dim">So your opponent can hear you. It stays off until you press Turn mic on in a game.</p><div class="row"><button class="go" id="micyes">Allow mic</button><button id="micno">Not now</button></div></dialog>
 <dialog id="rep"><h3>Report player</h3><div class="row"><select id="why"><option>Harassment or hate speech</option><option>Sexual content</option><option>Seems under 18</option><option>Cheating</option></select><button class="go" id="sendrep">Send</button></div></dialog>
-<dialog id="picker" style="max-width:640px"><h3 id="ptitle"></h3><div class="cats"><div class="glass"><svg viewBox="0 0 54 54"><path d="M14 40l6-22c3-10 9-12 14-10s7 9 2 18l-10 20zM16 33l13 6"/></svg><h3>Bullet</h3><small>quick and messy</small><div class="chips" data-c="Bullet"></div></div><div class="glass"><svg viewBox="0 0 54 54"><path d="M30 4L12 30h13l-4 20 21-30H29z"/></svg><h3>Blitz</h3><small>fast thinking</small><div class="chips" data-c="Blitz"></div></div><div class="glass"><svg viewBox="0 0 54 54"><circle cx="27" cy="31" r="18"/><path d="M27 31V19M21 6h12M27 6v7"/></svg><h3>Rapid</h3><small>time to trash talk</small><div class="chips" data-c="Rapid"></div></div><div class="glass"><svg viewBox="0 0 54 54"><path d="M14 6h26M14 48h26M18 6c0 14 18 14 18 0M18 48c0-14 18-14 18 0M27 17v20"/></svg><h3>Classical</h3><small>the long game</small><div class="chips" data-c="Classical"></div></div></div><div class="row"><input id="min" type="number" min="1" max="180" value="10" aria-label="Minutes"><input id="inc" type="number" min="0" max="60" value="0" aria-label="Increment"><button id="usecustom">Use custom time</button></div><button id="create" hidden></button><button id="friend" hidden></button><form method="dialog" class="row"><button>Cancel</button></form></dialog>
+<dialog id="picker" style="max-width:640px"><h3 id="ptitle"></h3><div id="picks"></div><div class="row"><input id="min" type="number" min="1" max="180" value="10" aria-label="Minutes"><input id="inc" type="number" min="0" max="60" value="0" aria-label="Increment"><button id="usecustom">Use custom time</button></div><button id="create" hidden></button><button id="friend" hidden></button><form method="dialog" class="row"><button>Cancel</button></form></dialog>
 <dialog id="tos"><h3>Before you play</h3><p class="dim row">You must be 18 or older. No harassment, hate speech, threats or sexual content. Don’t share personal information. Others may hear and record you, and live games are visible to visitors. Use Mute at any time.</p><label class="row"><span><input type="checkbox" id="ok"> I am 18 or older and accept these terms</span></label><div class="row"><button class="go" id="enter" disabled>Play as guest</button></div></dialog>
 <audio id="audio" autoplay></audio>
 <script type="module">
 import {SUPABASE_URL,SUPABASE_KEY} from './config.js';
+import {newGame,fen960} from './variant960.js';
 import {Board,paint,store,sound,endCard,saveGame,captures,moveRows} from './board.js';
 import {Chess} from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
@@ -70,7 +68,7 @@ store.set('uid', uid);
 const blocked = () => JSON.parse(store.get('blocked') || '[]');
 let cc = '';
 fetch('/api/geo').then(r => r.json()).then(j => { cc = /^[A-Z]{2}$/.test(j.cc) ? j.cc : ''; }).catch(() => {});
-const me = {id, uid, name, quiet:false, seek:null, open:false, game:null};
+const me = {id, uid, name, quiet:false, v:false, seek:null, open:false, game:null};
 const invite = new URLSearchParams(location.search).get('f');
 let lobby, players = [], G = null;
 const update = () => lobby.track(me);
@@ -78,23 +76,23 @@ const el = (tag, text, cls) => Object.assign(document.createElement(tag), {textC
 const fmt = s => Math.floor(Math.max(s,0)/60) + ':' + String(Math.floor(Math.max(s,0)%60)).padStart(2,'0');
 
 const board = Board($('board'), {get:()=>shown(), flip:()=>G?.color==='b', side:()=>G?.color, active:()=>!!G && G.joined && !G.over && view===null, premove:true, onMove});
-$('aboutBtn').onclick = () => $('about').showModal(); $('setBtn').onclick = () => $('settings').showModal();
+$('setBtn').onclick = () => $('settings').showModal();
 $('premove').checked = store.get('premove')!=='off'; $('premove').onchange = () => store.set('premove', $('premove').checked?'on':'off');
 
 function seek(tc, open=false){
   if (G) return;
-  me.seek = tc; me.open = open; me.quiet = $('quiet').checked; me.cc = cc; update();
+  me.seek = tc; me.open = open; me.quiet = $('quiet').checked; me.v = $('v960').checked; me.cc = cc; update();
   $('status').textContent = `Waiting for an opponent (${tc})`;
 }
 for (const [tc,label] of [['1+0','Bullet'],['2+1','Bullet'],['3+0','Blitz'],['3+2','Blitz'],['5+0','Blitz'],['5+2','Blitz'],['5+3','Blitz'],['10+0','Rapid'],['10+5','Rapid'],['15+10','Rapid'],['30+0','Classical'],['30+20','Classical']]){
-  const b = el('button', tc); b.onclick = () => seek(tc); $('t'+label).append(b);
+  const b = el('button', tc); b.onclick = () => seek(tc); b.append(el('small', label)); $('times').append(b); const c = el('button', tc); c.onclick = () => { [$('min').value, $('inc').value] = tc.split('+'); $('picker').close(); $(mode).click(); }; $('picks').append(c);
 }
 const custom = () => `${Math.min(180,Math.max(1,+$('min').value|0))}+${Math.min(60,Math.max(0,+$('inc').value|0))}`;
 $('create').onclick = () => seek(custom(), true);
 $('friend').onclick = () => { seek('friend:' + custom()); const url = location.origin + '/?f=' + id; const copy = el('button', 'Copy link'); copy.onclick = async () => { try { await navigator.clipboard.writeText(url); copy.textContent = 'Copied!'; } catch { prompt('Copy this link', url); } }; $('status').replaceChildren(el('span', 'Send this to your friend and keep this tab open: ' + url + ' '), copy); };
 
 function challenge(other, tc){
-  const d = {gid: id + other.id + rnd(), w:{id, name, uid, cc}, b:{id:other.id, name:other.name, uid:other.uid, cc:other.cc}, tc, quiet:me.quiet};
+  const d = {gid: id + other.id + rnd(), w:{id, name, uid, cc}, b:{id:other.id, name:other.name, uid:other.uid, cc:other.cc}, tc, quiet:me.quiet, fen:other.v ? fen960() : null};
   lobby.send({type:'broadcast', event:'start', payload:d}); start(d);
 }
 
@@ -107,18 +105,18 @@ function sync(){
     $(side).replaceChildren();
     if (games[i]){
       const g = games[i].game, box = el('div','', 'board'), wrap = el('div','', 'watch');
-      try { paint(box, new Chess(g.fen)); } catch { continue; }
+      try { paint(box, new Chess(g.fen.replace(/ ([wb]) \S+ /, ' $1 - '))); } catch { continue; }
       const link = el('a', 'Watch and talk', 'btn'); link.href = 'watch.html?g=' + encodeURIComponent(g.gid); wrap.append(el('p', g.b), box, el('p', g.w), link); $(side).append(wrap);
     }
   }
   $('lobby').replaceChildren(...players.filter(p => p.open && p.seek && p.id!==id).map(p => {
-    const b = el('button', `Play ${p.name}, ${p.seek}`, 'row'); b.onclick = () => challenge(p, p.seek); return b;
+    const b = el('button', `Play ${p.name}, ${p.seek}${p.v ? ', Fisher Random' : ''}`, 'row'); b.onclick = () => challenge(p, p.seek); return b;
   }));
   if (G) return;
   const host = players.find(p => p.id===invite && p.seek?.startsWith('friend:'));
   if (host) return challenge(host, host.seek.slice(7));
   if (me.seek && !me.open && !me.seek.startsWith('friend:')){
-    const q = players.filter(p => p.seek===me.seek && !p.open && p.quiet===me.quiet).sort((a,b) => a.id.localeCompare(b.id));
+    const q = players.filter(p => p.seek===me.seek && !p.open && p.quiet===me.quiet && !!p.v===!!me.v).sort((a,b) => a.id.localeCompare(b.id));
     const n = q.findIndex(p => p.id===id);
     if (n%2===0 && q[n+1]) challenge(q[n+1], me.seek);
   }
@@ -144,9 +142,10 @@ async function start(d, saved){
   document.querySelector('.end')?.remove();
   if (G) return;
   const color = d.w.id===id ? 'w' : 'b', [min,inc] = d.tc.split('+').map(Number);
-  const g = G = {d, color, inc, chess:new Chess(), t:{w:min*60, b:min*60}, at:Date.now(), over:false, joined:false};
+  const g = G = {d, color, inc, chess:newGame(d.fen), t:{w:min*60, b:min*60}, at:Date.now(), over:false, joined:false};
   if (saved){ g.chess.loadPgn(saved.pgn); g.t = saved.t; g.at = saved.at; g.joined = true; }
   $('draw').textContent = 'Offer draw'; $('rematch').textContent = 'Rematch'; $('draw').hidden = false; $('rematch').hidden = true; $('resign').textContent = 'Resign';
+  if (d.fen) say('Fisher Random. To castle, drag your king onto your rook.');
   if (!saved) say('White has 10 seconds to make the first move.');
   me.seek = null; me.open = false;
   me.game = color==='w' ? {w:d.w.name, b:d.b.name, fen:g.chess.fen(), gid:d.gid} : null; update();
@@ -194,12 +193,12 @@ async function start(d, saved){
     })
     .on('broadcast', {event:'chat'}, ({payload:p}) => { const t = String(p.text).slice(0,200); say('Them: ' + t); const x = el('div', t, 'toast'); document.body.append(x); setTimeout(() => x.remove(), 4600); })
     .on('broadcast', {event:'end'}, ({payload:p}) => end(String(p.why)))
-    .on('broadcast', {event:'sync'}, ({payload:p}) => { const c = new Chess(); c.loadPgn(p.pgn); if (c.history().length > g.chess.history().length){ g.chess = c; g.t = p.t; g.at = p.at; after(); } })
+    .on('broadcast', {event:'sync'}, ({payload:p}) => { const c = newGame(d.fen); c.loadPgn(p.pgn); if (c.history().length > g.chess.history().length){ g.chess = c; g.t = p.t; g.at = p.at; after(); } })
     .on('broadcast', {event:'draw'}, () => { if (g.drawSent) return end('Draw agreed'); g.drawGot = true; $('draw').textContent = 'Accept draw'; say('Your opponent offers a draw.'); })
     .on('broadcast', {event:'rematch'}, () => { g.wants = true; if (g.asked) again(); else endCard('Rematch?', 'Opponent wants to rematch.', [['Accept', () => $('rematch').click()], ['Decline', () => send('decline', {})]]); })
     .on('broadcast', {event:'decline'}, () => { $('rematch').textContent = 'Declined'; say('Opponent declined the rematch.'); })
     .on('broadcast', {event:'mic'}, ({payload:p}) => setMic($('opp'), !!p.on))
-    .on('broadcast', {event:'hello'}, ({payload:p}) => { if (p.name) say(String(p.name).slice(0,20) + ' is watching.'); if (color==='w') send('state', {pgn:g.chess.pgn(), t:g.t, at:g.at}); })
+    .on('broadcast', {event:'hello'}, ({payload:p}) => { if (p.name) say(String(p.name).slice(0,20) + ' is watching.'); if (color==='w') send('state', {fen:d.fen, pgn:g.chess.pgn(), t:g.t, at:g.at}); })
     .on('broadcast', {event:'wchat'}, ({payload:p}) => say(String(p.name).slice(0,20) + ': ' + String(p.text).slice(0,200)))
     .on('broadcast', {event:'sig'}, ({payload}) => { chain = chain.then(() => signal(payload)).catch(console.warn); })
     .on('presence', {event:'sync'}, async () => {
@@ -216,13 +215,13 @@ async function start(d, saved){
 }
 
 const send = (event, payload) => G?.ch?.send({type:'broadcast', event, payload:{...payload, who:G.color}});
-const say = text => { $('log').append(el('p', text)); $('log').scrollTop = 1e9; $('note').textContent = text; if ($('pc').hidden) $('tabs').children[1].classList.add('new'); };
+const say = text => { $('log').append(el('p', text)); $('log').scrollTop = 1e9; $('note').textContent = text; if ($('comms').classList.contains('min')) $('chatbtn').classList.add('new'); };
 function clock(c){ return G.t[c] - (G.joined && !G.over && G.chess.history().length && G.chess.turn()===c ? (Date.now()-G.at)/1000 : 0); }
 let view = null, playing;
 function shown(){
   if (!G) return new Chess();
   if (view===null) return G.chess;
-  const c = new Chess(); for (const m of G.chess.history().slice(0, view)) c.move(m); return c;
+  const c = newGame(G.d.fen); for (const m of G.chess.history().slice(0, view)) c.move(m); return c;
 }
 function panel(){
   const o = G.color==='w' ? 'b' : 'w';
@@ -280,7 +279,7 @@ function end(why){
   if (!G.chess.isCheckmate()) sound('end');
   $('resign').textContent = 'Back to lobby';
   const w = why==='Checkmate' ? (G.chess.turn()==='w'?'b':'w') : why.startsWith('White') ? 'b' : why.startsWith('Black') ? 'w' : why==='Opponent left' ? G.color : null;
-  setTimeout(() => endCard(!w ? (why.startsWith('Draw') ? 'Draw' : 'Game over') : w===G.color ? 'You won!' : 'You lost', why, [['Game Review (soon)', () => location.href='analysis.html'], ['Rematch', () => $('rematch').click()], ['New game', () => $('resign').click()]]), 150);
+  setTimeout(() => endCard(!w ? (why.startsWith('Draw') ? 'Draw' : 'Game over') : w===G.color ? 'You won!' : 'You lost', why, [['Rematch', () => $('rematch').click()], ['New game', () => $('resign').click()]]), 150);
 }
 $('resign').onclick = () => {
   if (!G.over){ const why = (G.color==='w'?'White':'Black') + ' resigned'; send('end', {why}); return end(why); }
@@ -299,13 +298,14 @@ $('block').onclick = () => { store.set('blocked', JSON.stringify([...blocked(), 
 $('report').onclick = () => $('rep').showModal();
 $('sendrep').onclick = async () => { $('rep').close(); const {error} = await db.from('reports').insert({reporter:uid, reported:opp().uid, reason:$('why').value, log:$('log').innerText.slice(-2000)}); say(error ? 'Report could not be sent.' : 'Report sent.'); };
 for (const b of $('quick').children) b.onclick = () => { send('chat', {text:b.textContent}); say('You: ' + b.textContent); };
-$('share').onclick = async () => { const url = location.origin; try { if (navigator.share) await navigator.share({title:'Rage Chess', text:'Play chess and talk trash', url}); else { await navigator.clipboard.writeText(url); $('status').textContent = 'Link copied.'; } } catch {} };
 $('autoq').checked = store.get('autoq')==='on'; $('autoq').onchange = () => store.set('autoq', $('autoq').checked?'on':'off');
 let mode;
 for (const [b,m,t] of [['openCreate','create','Create a lobby'],['openFriend','friend','Challenge a friend']]) $(b).onclick = () => { mode = m; $('ptitle').textContent = t; $('picker').showModal(); };
 const go = () => { $('picker').close(); $(mode).click(); };
 $('usecustom').onclick = go;
-for (const box of $('picker').querySelectorAll('[data-c]')) for (const b of $('t'+box.dataset.c).children){ const c = el('button', b.textContent); c.onclick = () => { [$('min').value, $('inc').value] = b.textContent.split('+'); go(); }; box.append(c); }
+const cu = el('button', 'Custom'); cu.onclick = () => $('openCreate').click(); $('times').append(cu);
+for (const [b, lobbyTab] of [['tq', false], ['tl', true]]) $(b).onclick = () => { $('times').hidden = lobbyTab; $('lob').hidden = !lobbyTab; $('tq').classList.toggle('on', !lobbyTab); $('tl').classList.toggle('on', lobbyTab); };
+$('chatbtn').onclick = () => { $('comms').classList.toggle('min'); $('chatbtn').classList.remove('new'); };
 $('quiet').checked = store.get('quiet')==='1'; $('quiet').onchange = () => store.set('quiet', $('quiet').checked?'1':'0');
 $('watchlink').onclick = async () => { const url = location.origin + '/watch.html?g=' + G.d.gid; try { await navigator.clipboard.writeText(url); $('watchlink').textContent = 'Copied!'; setTimeout(() => $('watchlink').textContent = 'Copy watch link', 2000); } catch { prompt('Copy this link', url); } };
 $('mute').onclick = () => { $('audio').muted = !$('audio').muted; $('mute').classList.toggle('off', $('audio').muted); };
