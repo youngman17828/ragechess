@@ -265,6 +265,12 @@ function tick(){
   if (G.joined && !G.over && !G.chess.history().length && Date.now()-G.at > (G.color==='w'?10000:12000)){ send('end', {why:'Game abandoned'}); end('Game abandoned'); }
   const wait = G.joined && !G.over && !G.chess.history().length;
   $('first').hidden = !wait; if (wait) $('first').textContent = Math.max(0, Math.ceil((10000-(Date.now()-G.at))/1000)) + ' seconds to play the first move';
+  const live = G.joined && !G.over, mineTurn = G.chess.turn()===G.color;
+  $('mc').closest('.pr').classList.toggle('turn', live && mineTurn); $('oc').closest('.pr').classList.toggle('turn', live && !mineTurn);
+  const low = live && clock(G.color) < 20;
+  $('mc').classList.toggle('low', low);
+  if (low && !G.low && mineTurn){ G.low = true; sound('low'); }
+  if (live) document.body.dataset.mood = low ? 'tense' : '';
   $('mc').textContent = fmt(clock(G.color)); $('oc').textContent = fmt(clock(o));
   if (!G.over && clock(G.color)<=0){ const why = (G.color==='w'?'White':'Black') + ' ran out of time'; send('end', {why}); end(why); }
 }

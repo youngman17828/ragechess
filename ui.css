@@ -107,3 +107,16 @@ dialog.end{background:#262421;color:#eee;border:1px solid #000;animation:rise .3
 #stats,#eval{text-align:center}#quick{justify-content:center}#quick button{min-width:84px}
 .who .mi{width:24px;height:18px;font-size:16px;line-height:18px;text-align:center;display:inline-block}
 #log p{margin:3px auto 3px 0}#log p.mine{margin-left:auto;margin-right:0;background:var(--dk,#4b73c4);color:#fff}
+
+/* Colour script: the room stays grey and quiet, warm colour only marks what matters now */
+.board .sq.last{background-image:linear-gradient(#ffb02e73,#ffb02e73)}
+.board .sq.sel{background-image:linear-gradient(#22d3ee66,#22d3ee66)}
+.board .sq.check{animation:alarm .5s ease-out 2}@keyframes alarm{50%{filter:brightness(1.5)}}
+.ghost{scale:1.14;filter:drop-shadow(0 10px 8px #0008)}
+.pr{filter:saturate(.3) brightness(.75);transition:filter .25s}.pr.turn{filter:none}.pr.turn .who{box-shadow:inset 3px 0 0 #ffb02e}.pr.turn .clock{color:#ffb02e}
+.pr.turn .clock.low{color:#fff;background:#c62f35;animation:beat 1s ease-in-out infinite}@keyframes beat{50%{filter:brightness(1.35)}}
+#mood{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .6s}
+body[data-mood=tense] #mood{opacity:1;box-shadow:inset 0 0 140px #c62f3577}
+body[data-mood=win] #mood{opacity:1;box-shadow:inset 0 0 180px #ffb02e66}
+body[data-mood=loss] #mood{opacity:1;box-shadow:inset 0 0 200px #05070f}body[data-mood=loss] .board{filter:saturate(.35);transition:filter .8s}
+@media(prefers-reduced-motion:reduce){.board .sq.check,.pr.turn .clock.low{animation:none}}

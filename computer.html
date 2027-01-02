@@ -30,6 +30,7 @@ const TALK={capture:['That was my piece! You will pay.','Enjoy it. Last thing yo
 function talk(){const l=game.history({verbose:true}).at(-1);if(!l)return;const k=l.captured?(l.color===me?'capture':'gotcha'):game.inCheck()?'check':'move';$('talk').textContent=TALK[k][Math.random()*TALK[k].length|0]}
 function next(){
   board.draw(); talk();
+  document.querySelector('.pr.bot').classList.toggle('turn',!over()&&game.turn()===me);document.querySelector('.pr.top').classList.toggle('turn',!over()&&game.turn()!==me);
   $('moves').innerHTML=moveRows(game); $('mcap').innerHTML=captures(game,me); $('ocap').innerHTML=captures(game,me==='w'?'b':'w'); $('moves').scrollTop=1e6;
   $('status').textContent=quit?'You resigned.':game.isCheckmate()?'Checkmate.':game.isGameOver()?'Draw.':game.turn()===me?'Your move.':'Stockfish is thinking…';
   if(!busy&&!over()&&game.turn()!==me){
