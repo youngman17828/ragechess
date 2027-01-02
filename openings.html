@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Openings and traps | Rage Chess</title><link rel="stylesheet" href="ui.css"><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Openings and traps | Chessuck</title><link rel="stylesheet" href="ui.css"><style>
 body{padding:10px 16px}main{display:grid;grid-template-columns:270px 14px min(calc(100dvh - 70px),calc(100vw - 690px)) 340px;gap:14px;justify-content:center;margin-top:8px}
 aside{background:#262421;color:#eee;border-radius:10px;padding:14px;height:calc(100dvh - 70px);overflow:auto;font-size:15px;line-height:1.6}
 #list button{display:block;width:100%;text-align:left;margin:4px 0}summary{cursor:pointer;padding:5px 0}h4{margin:12px 0 6px;color:#48b4ff}
@@ -8,7 +8,7 @@ aside{background:#262421;color:#eee;border-radius:10px;padding:14px;height:calc(
 #note{background:#33312e;border-radius:10px;padding:12px;margin:10px 0;font-weight:600}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .board .sq.opp{background-image:linear-gradient(#ff9500aa,#ff9500aa)}.board .sq.hint{box-shadow:inset 0 0 0 5px #22c55e}
 @media(max-width:1100px){main{grid-template-columns:14px 1fr}main>aside{grid-column:1/-1;height:auto;max-height:60vh}}</style></head><body>
-<a class="btn" href="/">Back to play</a>
+<a class="btn" href="/play.html">Back to play</a>
 <main>
 <aside><input id="q" placeholder="Search openings" style="width:100%"><p class="dim" id="count">Loading…</p><h4>Traps</h4><div id="traps"></div><h4>Openings</h4><div id="list"></div></aside>
 <div id="bar" title="Stockfish evaluation"><div id="fill"></div></div>
@@ -69,10 +69,10 @@ const later=(fn,ms)=>{const t=v;setTimeout(()=>{if(t===v)fn()},ms)};
 function restart(m){v++;mode=m;hint=opp=null;game.reset();board.reset();document.querySelector('.end')?.remove();draw()}
 function show(){
   if(!line.length)return;restart('show');note('Watch. Remember the moves.');
-  const step=()=>{const n=game.history().length;if(n>=line.length){note('Now press "I try" and play it yourself.');return}apply(line[n]);later(step,1100)};later(step,600);
+  const step=()=>{const n=game.history().length;if(n>=line.length){note('Now press "I try" and play it yourself.');return}apply(line[n]);later(step,2200)};later(step,1200);
 }
 function play(){if(!line.length)return;restart('play');note('You are '+(mine==='w'?'White':'Black')+'. Play the moves from memory.');reply()}
-function reply(){const n=game.history().length;if(n<line.length&&game.turn()!==mine)later(()=>{apply(line[game.history().length]);finish()},600)}
+function reply(){const n=game.history().length;if(n<line.length&&game.turn()!==mine)later(()=>{apply(line[game.history().length]);finish()},1200)}
 function finish(){
   if(mode!=='play'||game.history().length<line.length)return;
   mode='free';note('Good job! You did '+title+'.');sound('mate');
@@ -101,7 +101,7 @@ engine.onmessage=({data})=>{
   if(queued){const j=queued;queued=null;return run(j)}
   if(done.fen!==game.fen())return;
   best={from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]};
-  if(mode==='free'&&line.length&&game.turn()!==mine)later(()=>{if(game.fen()===done.fen)apply(best)},700);
+  if(mode==='free'&&line.length&&game.turn()!==mine)later(()=>{if(game.fen()===done.fen)apply(best)},1500);
 };
 $('show').onclick=show;$('try').onclick=play;$('free').onclick=keep;
 $('hintb').onclick=()=>{if(game.turn()!==mine)return;const n=game.history().length;hint=mode==='play'&&n<line.length?new Chess(game.fen()).move(line[n]):best;if(hint)note('Play the green squares.');draw()};

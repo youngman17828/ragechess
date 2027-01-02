@@ -1,0 +1,84 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="logo.svg"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="site.css"><title>Free game review | Chessuck</title><style>#list button{display:block;width:100%;text-align:left;margin:4px 0}#graph{width:100%;height:110px;background:#1c1816;cursor:pointer;touch-action:none}.m{display:inline-block;min-width:26px;text-align:center;padding:1px 4px;color:#111;font-weight:700;margin-right:6px}textarea{width:100%;background:#1c1816;color:inherit;padding:8px}</style></head><body>
+<header><a class="word" href="/"><img src="logo.svg" alt="">chessuck</a><a href="review.html">Game review</a><a href="openings.html">Openings and traps</a><a href="computer.html">Stockfish</a><a class="btn" href="play.html">Play</a></header>
+<main class="split" style="align-items:start"><div><div class="board" id="board"></div><div class="seg2" style="margin-top:8px"><button id="first">⏮</button><button id="prev">◀</button><button id="next">▶</button><button id="last">⏭</button><button id="better">💡 Better move</button></div><div id="prefs"></div></div>
+<div><h2>Game review</h2><div class="seg2"><button data-s="chesscom">Chess.com</button><button data-s="lichess">Lichess</button></div><input id="user" placeholder="Username"><button class="go wide" id="load">Show my games</button>
+<details><summary>Paste a game instead</summary><textarea id="pgn" rows="4" placeholder="PGN"></textarea><button id="paste">Review it</button></details>
+<p id="status" role="status" class="dim">Free. No signup needed.</p><div id="list"></div>
+<svg id="graph" viewBox="0 0 100 100" preserveAspectRatio="none"></svg><p id="note"></p><p id="stats"></p></div></main>
+<footer>Not affiliated with Chess.com or Lichess. Standard chess only.</footer>
+<script type="module">
+import {Chess} from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
+import {paint} from './board.js';
+const $=id=>document.getElementById(id), q=new URLSearchParams(location.search);
+let site=q.get('site')==='lichess'?'lichess':'chesscom', hist=[], fens=[new Chess().fen()], res=[], tags=[], at=0, flip=false, showBest=false, run=0, limit=10;
+import('./account.js').then(a=>a.profile()).then(p=>{if(p)limit=30}).catch(()=>{});
+const seg=()=>{for(const b of document.querySelectorAll('[data-s]'))b.classList.toggle('on',b.dataset.s===site)};
+for(const b of document.querySelectorAll('[data-s]'))b.onclick=()=>{site=b.dataset.s;seg()};
+const L={excellent:['★','#86a8e7','Excellent'],good:['✓','#a3b0c8','Good'],inaccuracy:['?!','#d6b85a','Inaccuracy'],mistake:['?','#e08e4d','Mistake'],blunder:['??','#f07060','Blunder']};
+const engine=new Worker(URL.createObjectURL(new Blob(["importScripts('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js')"])));
+let chain=Promise.resolve();
+function evaluate(fen){
+  const g=new Chess(fen),sign=g.turn()==='w'?1:-1;
+  if(g.isGameOver())return{cp:g.isCheckmate()?-10000*sign:0};
+  return new Promise(done=>{let cp=0;engine.onmessage=({data})=>{const s=String(data),m=s.match(/score (cp|mate) (-?\d+)/);if(m)cp=sign*(m[1]==='mate'?Math.sign(+m[2]||-1)*10000:+m[2]);if(s.startsWith('bestmove'))done({cp,best:s.split(' ')[1]})};
+    engine.postMessage('position fen '+fen);engine.postMessage('go depth 12')});
+}
+const win=cp=>100/(1+Math.exp(-0.00368208*cp));
+function graph(){
+  const pts=res.map((r,i)=>`${100*i/Math.max(1,fens.length-1)},${100-win(r.cp)}`).join(' '),x=100*at/Math.max(1,fens.length-1);
+  $('graph').innerHTML=`<path d="M0 50H100" stroke="#fff3" vector-effect="non-scaling-stroke"/><polyline points="${pts}" fill="none" stroke="#f0e6d4" vector-effect="non-scaling-stroke"/><path d="M${x} 0V100" stroke="#48b4ff" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+}
+function show(n){
+  at=Math.max(0,Math.min(fens.length-1,n));
+  const b=showBest&&res[at]?.best, t=tags[at-1];
+  paint($('board'),new Chess(fens[at]),{flip,last:hist[at-1],arrows:b?[[b.slice(0,2),b.slice(2,4)]]:[]});
+  $('note').innerHTML=t?`<span class="m" style="background:${L[t.k][1]}">${L[t.k][0]}</span>${Math.ceil(at/2)}${at%2?'.':'...'}${hist[at-1].san}: ${L[t.k][2]}`:'';
+  graph();
+}
+function stats(){
+  $('stats').innerHTML=['w','b'].map(c=>{const d=tags.filter((_,i)=>hist[i].color===c);if(!d.length)return'';
+    const acc=d.reduce((s,t)=>s+Math.max(0,Math.min(100,103.17*Math.exp(-.04354*t.drop)-3.17)),0)/d.length;
+    return`<b>${c==='w'?'White':'Black'} ${Math.round(acc)}%</b><br>`+Object.keys(L).map(k=>`<span class="m" style="background:${L[k][1]}">${L[k][0]}</span>${d.filter(t=>t.k===k).length} `).join('')}).join('<br>');
+}
+async function review(pgn,asBlack){
+  const g=new Chess();try{g.loadPgn(pgn)}catch{$('status').textContent='Could not read that game.';return}
+  const me=++run;hist=g.history({verbose:true});if(!hist.length)return;
+  fens=[hist[0].before,...hist.map(m=>m.after)];res=[];tags=[];flip=asBlack;$('list').replaceChildren();$('stats').textContent='';show(0);
+  chain=chain.then(async()=>{
+    for(let i=0;i<fens.length&&me===run;i++){
+      const r=await evaluate(fens[i]);if(me!==run)return;res[i]=r;
+      if(i){const m=hist[i-1],s=m.color==='w'?1:-1,drop=Math.max(0,win(res[i-1].cp*s)-win(r.cp*s));
+        tags[i-1]={drop,k:drop<2?'excellent':drop<5?'good':drop<10?'inaccuracy':drop<20?'mistake':'blunder'}}
+      $('status').textContent=i<fens.length-1?`Checking ${i+1}/${fens.length}`:'Done. Drag the line to go through the game.';graph();stats();
+    }
+    show(at);
+  });
+}
+async function games(user){
+  const u=encodeURIComponent(user.toLowerCase());
+  if(site==='lichess'){
+    const r=await fetch(`https://lichess.org/api/games/user/${u}?max=${limit}&pgnInJson=true`,{headers:{Accept:'application/x-ndjson'}});if(!r.ok)throw 0;
+    return(await r.text()).trim().split('\n').filter(Boolean).map(JSON.parse).filter(g=>g.variant==='standard').map(g=>({w:g.players.white.user?.name||'AI',b:g.players.black.user?.name||'AI',pgn:g.pgn}));
+  }
+  const r=await fetch(`https://api.chess.com/pub/player/${u}/games/archives`);if(!r.ok)throw 0;
+  const out=[];
+  for(const url of (await r.json()).archives.reverse().slice(0,3)){
+    const m=await(await fetch(url)).json();
+    out.push(...m.games.reverse().filter(g=>g.rules==='chess').map(g=>({w:g.white.username,b:g.black.username,pgn:g.pgn})));
+    if(out.length>=limit)break;
+  }
+  return out.slice(0,limit);
+}
+async function load(){
+  const user=$('user').value.trim();if(!user)return;$('status').textContent='Loading games…';
+  try{const list=await games(user);$('status').textContent=list.length?'Choose a game.':'No standard games found.';
+    $('list').replaceChildren(...list.map(g=>{const b=document.createElement('button');b.textContent=g.w+' vs '+g.b;b.onclick=()=>review(g.pgn,g.b.toLowerCase()===user.toLowerCase());return b}));
+  }catch{$('status').textContent='Could not load games. Check the username.'}
+}
+$('load').onclick=load;$('user').onkeydown=e=>{if(e.key==='Enter')load()};$('paste').onclick=()=>review($('pgn').value,false);
+$('first').onclick=()=>show(0);$('prev').onclick=()=>show(at-1);$('next').onclick=()=>show(at+1);$('last').onclick=()=>show(fens.length-1);
+$('better').onclick=()=>{showBest=!showBest;show(showBest&&at?at-1:at)};
+const drag=e=>{if(e.buttons){const r=$('graph').getBoundingClientRect();show(Math.round((e.clientX-r.left)/r.width*(fens.length-1)))}};
+$('graph').onpointerdown=drag;$('graph').onpointermove=drag;
+seg();show(0);if(q.get('user')){$('user').value=q.get('user');load()}
+</script></body></html>

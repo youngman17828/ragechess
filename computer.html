@@ -1,13 +1,12 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Play Stockfish | Rage Chess</title><link rel="stylesheet" href="ui.css"><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Play Stockfish | Chessuck</title><link rel="stylesheet" href="ui.css"><style>
 .side>.box{max-height:none;padding:10px;gap:10px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wide{display:block;width:100%;text-align:center}
 .head{display:flex;gap:8px;align-items:center}.head b{white-space:nowrap}#talk{margin:0;background:#3a3835;border-radius:12px;padding:8px 12px;font-size:13px}
-#undo{background:linear-gradient(#f6cf4a,#d9a90f);color:#222}#resign{background:linear-gradient(#e0484b,#b32b30)}</style></head><body>
+#undo{background:linear-gradient(#f6cf4a,#d9a90f);color:#222}#resign{background:linear-gradient(#e0484b,#b32b30)}#talk{margin:6px 0 2px;font-size:14px}</style></head><body>
 <main class="duel">
 <div class="board" id="board"></div>
 <div class="side">
-<div class="pr top"><div class="who"><span><b>🐟 Stockfish <span id="n">5</span></b></span><div class="cap" id="ocap"></div></div></div>
-<div class="box"><a class="btn wide" href="/">Home</a>
-<p id="talk">You again? Sit down.</p>
+<div class="pr top"><div class="who"><span><b>🐟 Stockfish <span id="n">5</span></b></span><p id="talk">You again? Sit down.</p><div class="cap" id="ocap"></div></div></div>
+<div class="box"><a class="btn wide" href="/play.html">Home</a>
 <p id="status" role="status" style="margin:0;text-align:center">Your move.</p>
 <div id="moves" class="mv" style="flex:1;min-height:0;overflow:auto"></div>
 <button id="new">New game</button>
@@ -25,7 +24,7 @@ let game=newGame(), me='w', busy=false, v=0, asked=0, fr=false, quit=false, leve
 const engine=new Worker(URL.createObjectURL(new Blob(["importScripts('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js')"])));
 const over=()=>quit||game.isGameOver();
 const board=Board($('board'),{get:()=>game,flip:()=>me==='b',side:()=>me,active:()=>!over(),premove:true,
-  onMate(w){setTimeout(()=>endCard(w===me?'You won!':'Stockfish wins',w===me?'Luck. Pure luck.':'Too easy.',[['Rematch',()=>start(me)],['Home',()=>location.href='/']]),150)},
+  onMate(w){setTimeout(()=>endCard(w===me?'You won!':'Stockfish wins',w===me?'Luck. Pure luck.':'Too easy.',[['Rematch',()=>start(me)],['Home',()=>location.href='/play.html']]),150)},
   onMove(from,to,p){if(game.turn()!==me||over())return; try{game.move({from,to,promotion:p||'q'})}catch{return} next()}});
 const TALK={capture:['That was my piece! You will pay.','Enjoy it. Last thing you enjoy today.','Rude. Very rude.'],check:['Check? Cute.','My king laughs at you.','That all you got?'],gotcha:['Yoink.','Free food for fish.','Did you need that?','Hang more, I am hungry.'],move:['My grandma plays faster.','Interesting… I mean terrible.','Are you sure?','Tick tock.','Bold. Wrong, but bold.','Pigeons play better.','Is your mouse broken?','Resign. Save us both time.']};
 function talk(){const l=game.history({verbose:true}).at(-1);if(!l)return;const k=l.captured?(l.color===me?'capture':'gotcha'):game.inCheck()?'check':'move';$('talk').textContent=TALK[k][Math.random()*TALK[k].length|0]}
@@ -50,7 +49,7 @@ for(const b of $('sides').children)b.onclick=()=>{side=b.dataset.s;mark($('sides
 $('new').onclick=()=>$('setup').showModal();
 $('go').onclick=()=>{fr=!!$('variant').value;$('n').textContent=level;$('setup').close();start(side==='r'?(Math.random()<.5?'w':'b'):side)};
 $('undo').onclick=()=>{if(!game.history().length)return;v++;quit=false;document.querySelector('.end')?.remove();game.undo();if(game.turn()!==me&&game.history().length)game.undo();board.reset();next()};
-$('resign').onclick=()=>{if(over())return;v++;quit=true;sound('mate');next();endCard('Stockfish wins','You resigned.',[['Rematch',()=>start(me)],['Home',()=>location.href='/']])};
+$('resign').onclick=()=>{if(over())return;v++;quit=true;sound('mate');next();endCard('Stockfish wins','You resigned.',[['Rematch',()=>start(me)],['Home',()=>location.href='/play.html']])};
 $('myn').textContent=cleanName(store.get('name'));
 board.draw();$('setup').showModal();
 </script></body></html>

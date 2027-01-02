@@ -15,7 +15,9 @@ Free, no paywall, no signup needed. Talk to your opponent while you play.
 ## Files
 | File | What it is |
 |---|---|
-| `index.html` | Home and online games |
+| `index.html` | Landing page |
+| `play.html` | Online games |
+| `review.html` | Game review |
 | `computer.html` | Play Stockfish |
 | `openings.html` | Openings and traps |
 | `watch.html` | Watch a live game |

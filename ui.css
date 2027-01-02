@@ -103,3 +103,7 @@ dialog.end{background:#262421;color:#eee;border:1px solid #000;animation:rise .3
 .end .row button:first-child,.end .row button:first-child:hover{background:var(--dk,#4b73c4);border-color:var(--dk,#4b73c4);box-shadow:0 4px 0 #0008}.end .row button:nth-child(2):last-child{grid-column:1/-1}
 .board .sq em{background:#262421!important;border:1px solid #fff3}.board .sq em.lost{color:#ff6b6b}.board .sq em.won{color:#9be15d}
 :root[data-theme=light] .board .sq em{background:#fff!important}
+#hero{text-align:center}#hero h1{font:700 44px Poppins;color:#48b4ff}
+#stats,#eval{text-align:center}#quick{justify-content:center}#quick button{min-width:84px}
+.who .mi{width:24px;height:18px;font-size:16px;line-height:18px;text-align:center;display:inline-block}
+#log p{margin:3px auto 3px 0}#log p.mine{margin-left:auto;margin-right:0;background:var(--dk,#4b73c4);color:#fff}

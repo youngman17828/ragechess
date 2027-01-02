@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><link rel="icon" href="logo.svg"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chessuck</title><meta property="og:title" content="Chessuck"><meta property="og:description" content="Chess without a filter, with a free will. No signup needed."><meta property="og:type" content="website"><meta property="og:url" content="https://ragechess.vercel.app/"><meta property="og:image" content="https://ragechess.vercel.app/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0a6fe0">
+<link rel="stylesheet" href="ui.css"><style>
+#bar{display:flex;gap:4px;align-items:center;padding:0 0 14px}.brandlink{font-size:30px;margin-right:12px}#bar>a,#bar button{background:none;border:0;box-shadow:none;padding:8px 12px;font:600 14px Poppins}
+.drop{position:relative}.drop>div{display:none;position:absolute;background:#262421;border-radius:8px;padding:6px;width:220px;z-index:9;box-shadow:0 8px 24px #000a}.drop:hover>div,.drop:focus-within>div{display:block}.drop a{display:block;padding:10px}
+#bg{position:fixed;inset:0;z-index:-1;background:url(bg.gif) center/cover;opacity:.25}body:has(#game:not([hidden])) #bg{display:none}body{background:none!important}html{background:#161512}
+#home{display:grid;grid-template-columns:200px minmax(0,600px) 200px;gap:28px;justify-content:center;align-items:start;margin-top:2vh}#home section{position:relative;z-index:0;text-align:center}#home aside{width:200px;font-size:12px}#home aside .board{margin-bottom:4px}
+.man{position:absolute;z-index:-1;width:130px;bottom:90px;transform-origin:50% 100%;animation:sway 2.6s ease-in-out infinite alternate}.man.l{left:-70px}.man.r{right:-70px;animation-delay:-1.3s}
+@keyframes sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg) translateY(-8px)}}@media(prefers-reduced-motion:reduce){.man{animation:none}}
+.seg{display:flex;background:#21201e;border-radius:99px;padding:3px;width:max-content;margin:0 auto 10px}.seg button{border:0;background:none;box-shadow:none;border-radius:99px}.seg .on{background:#3a3835}
+#times{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;position:relative}#times button{height:clamp(80px,15vh,128px);font:400 34px 'Open Sans'}#times small{display:block;font-size:16px;color:var(--dim)}
+.menu{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:9px}.menu button{padding:14px 6px}
+#picker{width:min(460px,94vw);max-width:none;text-align:center}#picks,.three{display:grid;gap:8px;margin-top:10px}#picks{grid-template-columns:repeat(4,1fr)}.three{grid-template-columns:repeat(3,1fr)}.three input{min-width:0;width:100%;text-align:center}
+@media(max-width:1060px){#home{grid-template-columns:minmax(0,600px)}#home aside{display:none}.man{width:90px}}
+#lobby button{width:100%;margin-bottom:6px}#watch{display:flex;gap:12px}#watch aside{width:180px}#prefs label{display:flex;justify-content:space-between;align-items:center}
+#picks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+body:has(#game:not([hidden])) :is(#bar){display:none}main:has(#game:not([hidden])){max-width:none}
+#comms{display:flex;flex-direction:column;gap:8px;min-height:0;height:var(--s);align-self:center}.tools{display:flex;gap:6px;background:#111;padding:6px;border-radius:12px;width:max-content}
+#comms .pane{flex:1;background:#201f1c;border-radius:8px;padding:8px}#log{flex:1;overflow:auto}#log p{margin:2px 0}#comms.min .pane{display:none}#chatbtn.new::after{content:"•";color:#ef4444}
+#msg{width:100%}
+@media(max-width:850px){#home{grid-template-columns:1fr}#times button{font-size:24px}#comms{order:5;height:260px}}
+</style></head><body>
+<nav id="bar"><div class="drop"><button>Training ▾</button><div><a href="https://lichess.org/training" target="_blank" rel="noopener">Puzzles (Lichess) ↗</a><a href="openings.html">Openings and traps</a></div></div><a href="computer.html">🐟 Stockfish</a><button id="setBtn">⚙ Settings</button><button id="acct">Sign up / Log in</button></nav>
+<main>
+<div id="bg"></div>
+<header id="hero"><h1><a href="/"><img src="logo.svg" alt="" style="width:40px;vertical-align:-6px"> Chessuck</a></h1><p>Chess without a filter, with a free will.</p><p class="dim">Tired of paywalls? No paywall here, no signup needed. Chess sucks, we try to make it better.</p></header>
+<div id="home">
+ <aside id="left"></aside>
+ <section><div class="seg"><button class="on" id="tq">Quick pairing</button><button id="tl">Lobby</button></div>
+  <div id="times"></div><div id="lob" hidden><div id="lobby"></div></div>
+  <div class="menu"><button id="openCreate">👥 Create lobby</button><button id="openFriend">👤 Challenge a friend</button><button id="openFr">🎲 Fisher Random</button></div>
+  <p id="status" class="dim" role="status"></p><p class="dim"><b id="online">0</b> players · <b id="playing">0</b> games in play</p></section>
+ <aside id="right"></aside>
+</div>
+<div id="game" class="duel" hidden>
+ <div id="comms"><div class="tools"><button class="ic off" id="mic" title="Microphone"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/><path class="slash" d="M4 4l16 16"/></svg></button><button class="ic" id="mute" title="Deafen"><svg viewBox="0 0 24 24"><path d="M4 16v-4a8 8 0 0116 0v4"/><rect x="3" y="14" width="4" height="6" rx="2"/><rect x="17" y="14" width="4" height="6" rx="2"/><path class="slash" d="M4 4l16 16"/></svg></button><button class="ic" id="chatbtn" title="Open or close chat">💬</button></div>
+  <div class="pane" id="pc"><div id="log" aria-live="polite"></div>
+   <div class="row" id="quick"><button>gg</button><button>nice</button><button>hurry</button></div>
+   <form id="chat"><input id="msg" maxlength="200" placeholder="Please be nice in the chat" autocomplete="off"></form></div></div>
+ <div class="board" id="board"></div>
+ <div class="side">
+  <div class="pr top"><b class="clock" id="oc"></b><div class="who"><span id="opp"></span><div class="cap" id="ocap"></div></div></div>
+  <div class="box"><div id="first" hidden></div>
+   <div class="nav"><button data-go="0">⏮</button><button data-go="-1">◀</button><button data-go="play">▶</button><button data-go="+1">▸</button><button data-go="end">⏭</button></div>
+   <div class="tabs" id="tabs"><button class="on" data-p="pm">Moves</button><button data-p="pi">Info</button></div>
+   <div class="pane" id="pm"><div class="mv" id="mv"></div></div>
+   <div class="pane" id="pi" hidden><button id="watchlink">Copy watch link</button><button id="report">Report</button><button id="block">Block</button></div>
+   <div class="acts"><button id="draw">Offer draw</button><button id="resign">Resign</button><button id="rematch" hidden>Rematch</button></div></div>
+  <div class="pr bot"><div class="who"><span id="me"></span><div class="cap" id="mcap"></div></div><b class="clock" id="mc"></b></div>
+ </div>
+</div>
+</main>
+
+<dialog id="about"><h3>Talk while you play</h3><p class="dim">Turn on your mic or type in chat and hear your opponent react. You can mute them at any time.</p><form method="dialog" class="row"><button>Close</button></form></dialog>
+<dialog id="settings"><h3>Settings</h3><label style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">Username<input id="myname" maxlength="16" placeholder="Anonymous"></label><div id="prefs" style="display:grid;gap:8px;margin-top:10px"></div><p><label><input type="checkbox" id="quiet"> Voice-off queue</label></p><p><label><input type="checkbox" id="premove"> Premoves</label></p><p><label><input type="checkbox" id="autoq"> Always promote to a queen</label></p><p class="dim">Right-click cancels a move. Right-click marks a square, right-drag draws an arrow.</p><form method="dialog" class="row"><button>Done</button></form></dialog>
+<dialog id="micask"><h3>Allow your microphone?</h3><p class="dim">So your opponent can hear you. It stays off until you press Turn mic on in a game.</p><div class="row"><button class="go" id="micyes">Allow mic</button><button id="micno">Not now</button></div></dialog>
+<dialog id="rep"><h3>Report player</h3><div class="row"><select id="why"><option>Harassment or hate speech</option><option>Sexual content</option><option>Seems under 18</option><option>Cheating</option></select><button class="go" id="sendrep">Send</button></div></dialog>
+<dialog id="picker" class="setup"><h3 id="ptitle"></h3><select id="variant" aria-label="Game type"><option value="">♛ Standard</option><option value="1">🎲 Fisher Random (960)</option></select>
+<p>Minutes per side <b id="mo">10</b> + <b id="io">0</b> seconds</p><div class="pair"><input id="min" type="range" min="1" max="60" value="10" aria-label="Minutes"><input id="inc" type="range" min="0" max="30" value="0" aria-label="Increment"></div><div id="picks"></div>
+<div id="sides"><button data-s="w">♔<small>White</small></button><button data-s="r" class="on">⚄<small>Random side</small></button><button data-s="b">♚<small>Black</small></button></div>
+<button id="usecustom" class="go"></button><form method="dialog"><button class="x">✕</button></form><input type="checkbox" id="v960" hidden><button id="create" hidden></button><button id="friend" hidden></button><button id="go960" hidden></button></dialog>
+<dialog id="auth" class="setup"><h3>Your account</h3><p class="dim">Free. Only needed for a rating. No email, so a lost password cannot be recovered.</p><input id="user" maxlength="16" placeholder="Username" autocomplete="username" style="width:100%"><input id="pass" type="password" placeholder="Password (6 or more)" autocomplete="current-password" style="width:100%"><p id="autherr" role="alert"></p><div class="pair"><button id="login">Log in</button><button id="signup" class="go" style="margin:0">Sign up</button></div><form method="dialog"><button class="x">✕</button></form></dialog>
+<dialog id="out" class="setup"><h3>Log out?</h3><button id="logout" class="go">Log out</button><form method="dialog"><button class="x">✕</button></form></dialog>
+<dialog id="tos"><h3>Before you play</h3><p class="dim row">You must be 18 or older. No harassment, hate speech, threats or sexual content. Don’t share personal information. Others may hear and record you, and live games are visible to visitors. Use Mute at any time.</p><label class="row"><span><input type="checkbox" id="ok"> I am 18 or older and accept these terms</span></label><div class="row"><button class="go" id="enter" disabled>Play as guest</button></div></dialog>
+<audio id="audio" autoplay></audio>
+<script type="module">
+import {newGame,fen960} from './variant960.js';
+import {db,profile,signUp,logIn,logOut,report} from './account.js';
+import {Board,paint,store,sound,endCard,saveGame,cleanName,captures,moveRows} from './board.js';
+import {Chess} from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
+const $ = id => document.getElementById(id);
+const rnd = () => Math.random().toString(36).slice(2,10);
+const id = sessionStorage.id || (sessionStorage.id = rnd()), uid = store.get('uid') || rnd(), clean = cleanName;
+let name = clean(store.get('name'));
+store.set('uid', uid);
+const blocked = () => JSON.parse(store.get('blocked') || '[]');
+let cc = '';
+fetch('/api/geo').then(r => r.json()).then(j => { cc = /^[A-Z]{2}$/.test(j.cc) ? j.cc : ''; }).catch(() => {});
+let user = null;
+const me = {id, uid, name, quiet:false, v:false, seek:null, open:false, game:null};
+const invite = new URLSearchParams(location.search).get('f');
+let lobby, players = [], G = null;
+const update = () => lobby.track(me);
+const el = (tag, text, cls) => Object.assign(document.createElement(tag), {textContent:text ?? '', className:cls ?? ''});
+const fmt = s => Math.floor(Math.max(s,0)/60) + ':' + String(Math.floor(Math.max(s,0)%60)).padStart(2,'0');
+
+const board = Board($('board'), {get:()=>shown(), flip:()=>G?.color==='b', side:()=>G?.color, active:()=>!!G && G.joined && !G.over && view===null, premove:true, onMove});
+$('setBtn').onclick = () => $('settings').showModal();
+$('premove').checked = store.get('premove')!=='off'; $('premove').onchange = () => store.set('premove', $('premove').checked?'on':'off');
+
+function seek(tc, open=false){
+  if (G) return;
+  me.seek = tc; me.open = open; me.quiet = $('quiet').checked; me.v = $('v960').checked; me.side = side; me.acc = user?.id; me.elo = user?.elo; me.cc = cc; update();
+  $('status').textContent = `Waiting for an opponent (${tc})`;
+}
+for (const [tc,label] of [['1+0','Bullet'],['2+1','Bullet'],['3+0','Blitz'],['3+2','Blitz'],['5+0','Blitz'],['5+2','Blitz'],['5+3','Blitz'],['10+0','Rapid'],['10+5','Rapid'],['15+10','Rapid'],['30+0','Classical'],['30+20','Classical']]){
+  const b = el('button', tc); b.onclick = () => { $('v960').checked = false; seek(tc); }; b.append(el('small', label)); $('times').append(b); const c = el('button', tc); c.onclick = () => { [$('min').value, $('inc').value] = tc.split('+'); sliders(); }; $('picks').append(c);
+}
+const custom = () => `${Math.min(180,Math.max(1,+$('min').value|0))}+${Math.min(60,Math.max(0,+$('inc').value|0))}`;
+$('create').onclick = () => seek(custom(), true);
+$('friend').onclick = () => { seek('friend:' + custom()); const url = location.origin + '/play.html?f=' + id; const copy = el('button', 'Copy link'); copy.onclick = async () => { try { await navigator.clipboard.writeText(url); copy.textContent = 'Copied!'; } catch { prompt('Copy this link', url); } }; $('status').replaceChildren(el('span', 'Send this to your friend and keep this tab open: ' + url + ' '), copy); };
+
+function challenge(other, tc){
+  const d = {gid: id + other.id + rnd(), w:{id, name, uid, cc, acc:user?.id, elo:user?.elo}, b:{id:other.id, name:other.name, uid:other.uid, cc:other.cc, acc:other.acc, elo:other.elo}, tc, quiet:me.quiet, fen:other.v ? fen960() : null};
+  if (other.seek?.startsWith('friend:') && (other.side==='w' || (other.side==='r' && Math.random()<.5))) [d.w, d.b] = [d.b, d.w];
+  lobby.send({type:'broadcast', event:'start', payload:d}); start(d);
+}
+
+function sync(){
+  players = Object.values(lobby.presenceState()).map(a => a.at(-1)).filter(p => !blocked().includes(p.uid));
+  $('online').textContent = players.length;
+  const games = players.filter(p => p.game);
+  $('playing').textContent = games.length;
+  for (const [i,side] of ['left','right'].entries()){
+    $(side).replaceChildren();
+    if (games[i]){
+      const g = games[i].game, box = el('div','', 'board'), wrap = el('div','', 'watch');
+      try { paint(box, new Chess(g.fen.replace(/ ([wb]) \S+ /, ' $1 - '))); } catch { continue; }
+      const link = el('a', 'Watch and talk', 'btn'); link.href = 'watch.html?g=' + encodeURIComponent(g.gid); wrap.append(el('p', g.b), box, el('p', g.w), link); $(side).append(wrap);
+    }
+  }
+  $('lobby').replaceChildren(...players.filter(p => p.open && p.seek && p.id!==id).map(p => {
+    const b = el('button', `Play ${clean(p.name)}, ${p.seek}${p.v ? ', Fisher Random' : ''}`, 'row'); b.onclick = () => challenge(p, p.seek); return b;
+  }));
+  if (G) return;
+  const host = players.find(p => p.id===invite && p.seek?.startsWith('friend:'));
+  if (host) return challenge(host, host.seek.slice(7));
+  if (me.seek && !me.open && !me.seek.startsWith('friend:')){
+    const q = players.filter(p => p.seek===me.seek && !p.open && p.quiet===me.quiet && !!p.v===!!me.v).sort((a,b) => a.id.localeCompare(b.id));
+    const n = q.findIndex(p => p.id===id);
+    if (n%2===0 && q[n+1]) challenge(q[n+1], me.seek);
+  }
+}
+
+function badge(box, text, code){
+  box.replaceChildren(el('span', text));
+  if (/^[A-Z]{2}$/.test(code || '')) box.append(Object.assign(new Image(), {src:`https://flagcdn.com/24x18/${code.toLowerCase()}.png`, alt:code, title:code}));
+  box.append(el('span', '🔇', 'mi'), el('span', '', 'wave'));
+}
+const setMic = (box, on) => { const m = box.querySelector('.mi'); if (m) m.textContent = on ? '🎤' : '🔇'; };
+let ac;
+function listen(stream, box){
+  ac = ac || new AudioContext(); ac.resume();
+  const an = ac.createAnalyser(), data = new Uint8Array(an.fftSize = 512); ac.createMediaStreamSource(stream).connect(an);
+  const timer = setInterval(() => {
+    if (!G || !stream.active && box.id==='me'){ clearInterval(timer); box.classList.remove('talking'); return; }
+    an.getByteTimeDomainData(data);
+    box.classList.toggle('talking', data.some(v => Math.abs(v-128) > 8) && !(box.id==='opp' && $('audio').muted));
+  }, 120);
+}
+async function start(d, saved){
+  document.querySelector('.end')?.remove();
+  if (G) return;
+  const color = d.w.id===id ? 'w' : 'b', [min,inc] = d.tc.split('+').map(Number);
+  const g = G = {d, color, inc, chess:newGame(d.fen), t:{w:min*60, b:min*60}, at:Date.now(), over:false, joined:false};
+  if (saved){ g.chess.loadPgn(saved.pgn); g.t = saved.t; g.at = saved.at; g.joined = true; }
+  $('draw').textContent = 'Offer draw'; $('rematch').textContent = 'Rematch'; $('draw').hidden = false; $('rematch').hidden = true; $('resign').textContent = 'Resign';
+  
+  
+  me.seek = null; me.open = false;
+  me.game = color==='w' ? {w:d.w.name, b:d.b.name, fen:g.chess.fen(), gid:d.gid} : null; update();
+  $('home').hidden = true; $('game').hidden = false; $('log').replaceChildren();
+  const [mine, theirs] = color==='w' ? [d.w, d.b] : [d.b, d.w], tag = p => p.elo ? ` (${+p.elo})` : '';
+  badge($('me'), name + tag(mine), mine.cc); badge($('opp'), clean(theirs.name) + tag(theirs), theirs.cc);
+  board.reset(); render();
+
+  let pc = null, tx = null;
+  const res = await fetch('/api/turn').catch(() => null);
+  if (res?.ok && !d.quiet){
+    const {iceServers} = await res.json();
+    // relay only, so players never see each other's IP address
+    pc = g.pc = new RTCPeerConnection({iceServers:[iceServers].flat().map(s => ({...s, urls:[s.urls].flat().filter(u => !/:53(\?|$)/.test(u))})), iceTransportPolicy:'relay'});
+    pc.onicecandidate = e => e.candidate && send('sig', {ice:e.candidate});
+    pc.ontrack = e => { const s = new MediaStream([e.track]); $('audio').srcObject = s; listen(s, $('opp')); };
+    if (color==='w') tx = pc.addTransceiver('audio');
+  }
+  $('mic').classList.add('off'); $('mic').title = pc ? 'Turn mic on or off' : d.quiet ? 'Voice off' : 'Voice unavailable'; $('mic').disabled = !pc;
+  $('mic').onclick = async () => {
+    if (!tx) return;
+    if (g.stream){ g.stream.getTracks().forEach(t => t.stop()); g.stream = null; await tx.sender.replaceTrack(null); }
+    else {
+      try { g.stream = await navigator.mediaDevices.getUserMedia({audio:true}); } catch { return say('Allow microphone access in your browser.'); }
+      await tx.sender.replaceTrack(g.stream.getAudioTracks()[0]);
+    }
+    $('mic').classList.toggle('off', !g.stream);
+    setMic($('me'), !!g.stream); send('mic', {on:!!g.stream}); if (g.stream) listen(g.stream, $('me'));
+  };
+
+  let chain = Promise.resolve();
+  const signal = async s => {
+    if (!pc) return;
+    if (s.ice) return pc.addIceCandidate(s.ice);
+    await pc.setRemoteDescription(s.sdp);
+    if (s.sdp.type==='offer'){
+      tx = pc.getTransceivers()[0]; tx.direction = 'sendrecv';
+      await pc.setLocalDescription(); send('sig', {sdp:pc.localDescription});
+    }
+  };
+  g.ch = db.channel('game:' + d.gid, {config:{presence:{key:id}}})
+    .on('broadcast', {event:'move'}, ({payload:p}) => {
+      if (g.over || g.chess.turn()===color) return;
+      try { g.chess.move(p.move); } catch { return; }
+      g.t = p.t; g.at = Date.now(); after();
+    })
+    .on('broadcast', {event:'chat'}, ({payload:p}) => { const t = String(p.text).slice(0,200); say(t); const x = el('div', t, 'toast'); document.body.append(x); setTimeout(() => x.remove(), 4600); })
+    .on('broadcast', {event:'end'}, ({payload:p}) => end(String(p.why)))
+    .on('broadcast', {event:'sync'}, ({payload:p}) => { const c = newGame(d.fen); c.loadPgn(p.pgn); if (c.history().length > g.chess.history().length){ g.chess = c; g.t = p.t; g.at = p.at; after(); } })
+    .on('broadcast', {event:'draw'}, () => { if (g.drawSent) return end('Draw agreed'); g.drawGot = true; $('draw').textContent = 'Accept draw'; })
+    .on('broadcast', {event:'rematch'}, () => { g.wants = true; if (g.asked) again(); else endCard('Rematch?', 'Opponent wants to rematch.', [['Accept', () => $('rematch').click()], ['Decline', () => send('decline', {})]]); })
+    .on('broadcast', {event:'decline'}, () => { $('rematch').textContent = 'Declined'; })
+    .on('broadcast', {event:'mic'}, ({payload:p}) => setMic($('opp'), !!p.on))
+    .on('broadcast', {event:'hello'}, ({payload:p}) => { if (p.name) say(String(p.name).slice(0,20) + ' is watching.'); if (color==='w') send('state', {fen:d.fen, pgn:g.chess.pgn(), t:g.t, at:g.at}); })
+    .on('broadcast', {event:'wchat'}, ({payload:p}) => say(String(p.name).slice(0,20) + ': ' + String(p.text).slice(0,200)))
+    .on('broadcast', {event:'sig'}, ({payload}) => { chain = chain.then(() => signal(payload)).catch(console.warn); })
+    .on('presence', {event:'sync'}, async () => {
+      const n = Object.keys(g.ch.presenceState()).length;
+      if (n===2){
+        clearTimeout(g.gone);
+        if (!g.joined){
+          g.joined = true; g.at = Date.now();
+          if (pc && color==='w'){ await pc.setLocalDescription(); send('sig', {sdp:pc.localDescription}); }
+        } else send('sync', {pgn:g.chess.pgn(), t:g.t, at:g.at});
+      } else if (g.joined && !g.over){ g.gone = setTimeout(() => end('Opponent left'), 20000); }
+    })
+    .subscribe(s => s==='SUBSCRIBED' && g.ch.track({id}));
+}
+
+const send = (event, payload) => G?.ch?.send({type:'broadcast', event, payload:{...payload, who:G.color}});
+const say = (text, mine) => { $('log').append(el('p', text, mine ? 'mine' : '')); $('log').scrollTop = 1e9; if (!mine && $('comms').classList.contains('min')) $('chatbtn').classList.add('new'); };
+function clock(c){ return G.t[c] - (G.joined && !G.over && G.chess.history().length && G.chess.turn()===c ? (Date.now()-G.at)/1000 : 0); }
+let view = null, playing;
+function shown(){
+  if (!G) return new Chess();
+  if (view===null) return G.chess;
+  const c = newGame(G.d.fen); for (const m of G.chess.history().slice(0, view)) c.move(m); return c;
+}
+function panel(){
+  const o = G.color==='w' ? 'b' : 'w';
+  $('mcap').innerHTML = captures(G.chess, G.color); $('ocap').innerHTML = captures(G.chess, o);
+  $('mv').innerHTML = moveRows(G.chess);
+  const n = view ?? G.chess.history().length;
+  for (const b of $('mv').querySelectorAll('button')) b.classList.toggle('on', +b.dataset.n===n);
+  $('pm').scrollTop = view===null ? 1e6 : $('pm').scrollTop;
+}
+function look(n){ const max = G.chess.history().length; view = n>=max ? null : Math.max(0, n); board.reset(); board.draw(); panel(); }
+$('mv').onclick = e => { const b = e.target.closest('button'); if (b) look(+b.dataset.n); };
+document.querySelector('.nav').onclick = e => {
+  const g = e.target.closest('button')?.dataset.go; if (!g || !G) return;
+  const max = G.chess.history().length, n = view ?? max; clearInterval(playing);
+  if (g==='play'){ let k = n>=max ? 0 : n; look(k); playing = setInterval(() => { look(++k); if (k>=max) clearInterval(playing); }, 700); return; }
+  look(g==='0' ? 0 : g==='end' ? max : n + +g);
+};
+function tab(id){ for (const b of $('tabs').children){ const on = b.dataset.p===id; b.classList.toggle('on', on); if (on) b.classList.remove('new'); $(b.dataset.p).hidden = !on; } }
+for (const b of $('tabs').children) b.onclick = () => tab(b.dataset.p);
+$('myname').value = store.get('name') || '';
+$('myname').onchange = () => { name = clean($('myname').value); $('myname').value = $('myname').value.trim() ? name : ''; store.set('name', $('myname').value); me.name = name; if (lobby) update(); };
+function render(){
+  clearInterval(playing); view = null; panel();
+  board.draw();
+  tick();
+}
+function tick(){
+  if (!G) return;
+  const o = G.color==='w' ? 'b' : 'w';
+  if (G.joined && !G.over && !G.chess.history().length && Date.now()-G.at > (G.color==='w'?10000:12000)){ send('end', {why:'Game abandoned'}); end('Game abandoned'); }
+  const wait = G.joined && !G.over && !G.chess.history().length;
+  $('first').hidden = !wait; if (wait) $('first').textContent = Math.max(0, Math.ceil((10000-(Date.now()-G.at))/1000)) + ' seconds to play the first move';
+  $('mc').textContent = fmt(clock(G.color)); $('oc').textContent = fmt(clock(o));
+  if (!G.over && clock(G.color)<=0){ const why = (G.color==='w'?'White':'Black') + ' ran out of time'; send('end', {why}); end(why); }
+}
+setInterval(tick, 250);
+function onMove(from, to, p){
+  if (!G || !G.joined || G.over || G.chess.turn()!==G.color) return;
+  const move = {from, to, promotion:p||'q'}, left = clock(G.color);
+  try { G.chess.move(move); } catch { return; }
+  G.t[G.color] = left + G.inc; G.at = Date.now();
+  send('move', {move, t:G.t}); after();
+}
+function save(){ sessionStorage.live = JSON.stringify({d:G.d, pgn:G.chess.pgn(), t:G.t, at:G.at}); }
+function after(){
+  G.drawSent = G.drawGot = false; $('draw').textContent = 'Offer draw'; save();
+  if (me.game){ me.game.fen = G.chess.fen(); update(); }
+  if (G.chess.isGameOver()) end(G.chess.isCheckmate() ? 'Checkmate' : 'Draw');
+  render();
+}
+function end(why){
+  if (!G || G.over) return;
+  G.t[G.chess.turn()] = clock(G.chess.turn()); G.over = true; delete sessionStorage.live;
+  const W = G.d.w, Bk = G.d.b, res = why==='Checkmate' ? (G.chess.turn()==='w' ? 0 : 1) : why.startsWith('White') ? 0 : why.startsWith('Black') ? 1 : /^Draw/.test(why) ? 0.5 : null;
+  if (res!==null && W.acc && Bk.acc && G.chess.history().length>1) report(G.d.gid, W.acc, Bk.acc, res).then(() => setTimeout(refresh, 1500)); if (G.chess.history().length) saveGame(G.chess.pgn(), 'Online, ' + why); clearTimeout(G.gone); $('draw').hidden = true; $('rematch').hidden = false;
+  me.game = null; update();
+  if (!G.chess.isCheckmate()) sound('mate');
+  $('resign').textContent = 'Back to lobby';
+  const w = why==='Checkmate' ? (G.chess.turn()==='w'?'b':'w') : why.startsWith('White') ? 'b' : why.startsWith('Black') ? 'w' : why==='Opponent left' ? G.color : null;
+  setTimeout(() => endCard(!w ? (why.startsWith('Draw') ? 'Draw' : 'Game over') : w===G.color ? 'You won!' : 'You lost', why, [['Rematch', () => $('rematch').click()], ['New game', () => $('resign').click()]]), 150);
+}
+$('resign').onclick = () => {
+  if (!G.over){ const why = (G.color==='w'?'White':'Black') + ' resigned'; send('end', {why}); return end(why); }
+  G.stream?.getTracks().forEach(t => t.stop()); G.pc?.close(); if (G.ch) db.removeChannel(G.ch);
+  G = null; $('audio').srcObject = null; $('audio').muted = false; $('mute').classList.remove('off');
+  $('resign').textContent = 'Resign'; $('status').textContent = ''; $('home').hidden = false; $('game').hidden = true; history.replaceState(null,'','/play.html'); location.reload();
+};
+function again(){
+  const d = G.d; G.stream?.getTracks().forEach(t => t.stop()); G.pc?.close(); db.removeChannel(G.ch); G = null;
+  start({...d, gid:d.gid+'r', w:d.b, b:d.w});
+}
+$('draw').onclick = () => { if (G.over) return; if (G.drawGot){ send('draw', {}); return end('Draw agreed'); } G.drawSent = true; send('draw', {}); $('draw').textContent = 'Draw offered'; };
+$('rematch').onclick = () => { if (G.asked) return; G.asked = true; send('rematch', {}); $('rematch').textContent = 'Waiting…'; if (G.wants) again(); };
+const opp = () => G.color==='w' ? G.d.b : G.d.w;
+$('block').onclick = () => { store.set('blocked', JSON.stringify([...blocked(), opp().uid])); $('audio').muted = true; if (!G.over){ send('end', {why:'Game closed'}); end('Player blocked'); } else say('Player blocked'); };
+$('report').onclick = () => $('rep').showModal();
+$('sendrep').onclick = async () => { $('rep').close(); const {error} = await db.from('reports').insert({reporter:uid, reported:opp().uid, reason:$('why').value, log:$('log').innerText.slice(-2000)}); say(error ? 'Report could not be sent.' : 'Report sent.'); };
+for (const b of $('quick').children) b.onclick = () => { send('chat', {text:b.textContent}); say(b.textContent, true); };
+$('autoq').checked = store.get('autoq')==='on'; $('autoq').onchange = () => store.set('autoq', $('autoq').checked?'on':'off');
+let mode;
+let side = 'r';
+function sliders(){ $('mo').textContent = $('min').value; $('io').textContent = $('inc').value; for (const b of $('picks').children) b.classList.toggle('on', b.textContent === $('min').value + '+' + $('inc').value); }
+$('min').oninput = $('inc').oninput = sliders;
+for (const b of $('sides').children) b.onclick = () => { side = b.dataset.s; for (const x of $('sides').children) x.classList.toggle('on', x===b); };
+$('variant').onchange = () => $('v960').checked = !!$('variant').value;
+function setup(m, t, action, fr){ mode = m; $('ptitle').textContent = t; $('usecustom').textContent = action; $('sides').hidden = m!=='friend'; $('variant').value = fr ? '1' : ''; $('v960').checked = !!fr; sliders(); $('picker').showModal(); }
+$('openCreate').onclick = () => setup('create', 'Create lobby game', 'Create lobby game');
+$('openFriend').onclick = () => setup('friend', 'Challenge a friend', 'Challenge a friend');
+const go = () => { $('picker').close(); $(mode).click(); };
+$('usecustom').onclick = go;
+$('openFr').onclick = () => setup('go960', 'Fisher Random', 'Find opponent', true);
+$('go960').onclick = () => seek(custom());
+for (const [b, lobbyTab] of [['tq', false], ['tl', true]]) $(b).onclick = () => { $('times').hidden = lobbyTab; $('lob').hidden = !lobbyTab; $('tq').classList.toggle('on', !lobbyTab); $('tl').classList.toggle('on', lobbyTab); };
+addEventListener('pointerdown', () => { if ($('audio').srcObject) $('audio').play().catch(() => {}); ac?.resume(); });
+async function refresh(){
+  user = await profile().catch(() => null);
+  $('acct').textContent = user ? `${user.username} (${user.elo})` : 'Sign up / Log in';
+  if (user){ name = user.username; me.name = name; me.acc = user.id; me.elo = user.elo; if (lobby) update(); }
+}
+$('acct').onclick = () => user ? $('out').showModal() : $('auth').showModal();
+const enterAccount = async fn => { const err = await fn($('user').value.trim(), $('pass').value); $('autherr').textContent = err || ''; if (!err){ $('auth').close(); await refresh(); } };
+$('login').onclick = () => enterAccount(logIn); $('signup').onclick = () => enterAccount(signUp);
+$('logout').onclick = async () => { await logOut(); location.reload(); };
+refresh();
+$('chatbtn').onclick = () => { $('comms').classList.toggle('min'); $('chatbtn').classList.remove('new'); };
+$('quiet').checked = store.get('quiet')==='1'; $('quiet').onchange = () => store.set('quiet', $('quiet').checked?'1':'0');
+$('watchlink').onclick = async () => { const url = location.origin + '/watch.html?g=' + G.d.gid; try { await navigator.clipboard.writeText(url); $('watchlink').textContent = 'Copied!'; setTimeout(() => $('watchlink').textContent = 'Copy watch link', 2000); } catch { prompt('Copy this link', url); } };
+$('mute').onclick = () => { $('audio').muted = !$('audio').muted; $('mute').classList.toggle('off', $('audio').muted); };
+$('chat').onsubmit = e => { e.preventDefault(); const text = $('msg').value.trim(); if (!text) return; send('chat', {text}); say(text, true); $('msg').value = ''; };
+
+$('tos').oncancel = e => e.preventDefault();
+$('ok').onchange = () => $('enter').disabled = !$('ok').checked;
+function askMic(){ if (!store.get('mic')) $('micask').showModal(); }
+$('micyes').onclick = async () => { try { (await navigator.mediaDevices.getUserMedia({audio:true})).getTracks().forEach(t => t.stop()); store.set('mic','1'); $('status').textContent = 'Microphone allowed.'; } catch { $('status').textContent = 'Microphone blocked. You can allow it in your browser’s site settings.'; } $('micask').close(); };
+$('micno').onclick = () => { store.set('mic','0'); $('micask').close(); };
+function enter(){
+  $('tos').close(); askMic();
+  lobby = db.channel('lobby', {config:{presence:{key:id}}})
+    .on('presence', {event:'sync'}, sync)
+    .on('broadcast', {event:'start'}, ({payload:d}) => { if ((d.b.id===id || d.w.id===id) && me.seek) start(d); })
+    .subscribe(s => { if (s!=='SUBSCRIBED') return; update(); if (sessionStorage.live && !G){ const v = JSON.parse(sessionStorage.live); start(v.d, v); } });
+}
+$('enter').onclick = () => { if ($('ok').checked){ store.set('tos','1'); enter(); } };
+if (store.get('tos')) enter(); else $('tos').showModal();
+</script><script>window.si=window.si||function(){(window.siq=window.siq||[]).push(arguments)};</script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body></html>
